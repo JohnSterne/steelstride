@@ -11,7 +11,7 @@ const WEAPONS=[
  {name:'Drop Mine',    tier:1,mount:'rear',ammo:20,cd:40,use:1,kind:'mine',dmg:40,blast:70,desc:'Dropped behind you and left on the field. Arms in a third of a second, blends into the floor after 5 seconds, and only blows up when an enemy steps on it. The blast flattens nearby blocks and can set off other mines.'},
  {name:'Seeker Missiles',tier:2,mount:'shoulders',ammo:5,cd:70,use:1,kind:'seeker',dmg:26,blast:46,desc:'Missiles fly straight for 2 tiles, then lock on and home in, arcing over walls. Strong, but only a few, and small-arms fire can shoot them down: 3 Chain Gun hits or 2 Autocannon or Beam Cannon hits.'},
  {name:'Rail Lance',   tier:2,mount:'armR',ammo:10,cd:50,use:1,kind:'lob',charge:1,dmg:38,blast:40,desc:'Hold to charge: the longer you hold, the farther it lands. Arcs over walls and the shell can be shot down.'},
- {name:'Plasma Cannon',tier:2,mount:'armR',ammo:5,cd:50,use:1,kind:'arcbolt',charge:1,dmg:32,spd:9,desc:'Straight energy bolt. Phases through walls up to 3 tiles thick at full speed and splinters into 3 shards on the far side.'}
+ {name:'Plasma Cannon',tier:2,mount:'armR',ammo:5,cd:50,use:1,kind:'arcbolt',charge:1,dmg:32,spd:9,desc:'Hold to charge: more charge, more damage (up to double). Unlimited range. Phases through walls up to 3 tiles thick and splinters into 3 shards on the far side.'}
 ];
 const SAFE=60,OVER=92;
 const OFS={armL:[32,-11],armR:[32,11],shL:[14,-19],shR:[14,19],rear:[-20,0]};

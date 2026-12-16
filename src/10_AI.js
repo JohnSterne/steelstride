@@ -186,7 +186,7 @@ function aiMech(e){
       case 'mine':fire=V?(los&&d<260&&rand()<.1):(d<190&&rand()<.04);break;
       case 'seeker':fire=Math.abs(angDiff(e.tor,a))<.5&&d>(V?100:140);break;
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
-      case 'arcbolt':{const wr=los?null:wallRuns(e.x,e.y,P.x,P.y),oneWall=wr&&wr.runs===1&&!wr.border&&wr.len<=T*1.45;fire=(los||oneWall)&&aligned&&d<560;}chg=8+clamp((d+60-150)/470,0,1)*(SAFE-8);break;
+      case 'arcbolt':{const wr=los?null:wallRuns(e.x,e.y,P.x,P.y),oneWall=wr&&wr.runs===1&&!wr.border&&wr.len<=T*1.45;fire=(los||oneWall)&&aligned&&d<560;}chg=SAFE;break;
     }
     if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
     else if(!early)e.cdE[i]=0;

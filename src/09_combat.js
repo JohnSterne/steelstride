@@ -56,8 +56,8 @@ function fireWeapon(m,w,chg){
     spawn({type:'lob',sx:x,sy:y,tx,ty,x,y,z:0,ft:Math.max(22,dist/9|0),dmg:w.dmg*mul,blast:w.blast,team,hp:5,maxhp:5,hit:0});m.fl.armR=7;
     tone(110,.3,'square',.07,50);boom(.12,.25);break;}
   case 'arcbolt':{
-    const [x,y]=muz(m,'armR'),rng=lerp(150,620,clamp((chg-8)/(SAFE-8),0,1));
-    spawn({type:'bolt',x,y,vx:Math.cos(m.tor)*w.spd,vy:Math.sin(m.tor)*w.spd,dmg:w.dmg*mul,team,col:'#7fe9ff',len:16,big:1,life:200,range:rng,trav:0,blast:0});m.fl.armR=7;
+    const [x,y]=muz(m,'armR'),cf=clamp((chg-8)/(SAFE-8),0,1);
+    spawn({type:'bolt',x,y,vx:Math.cos(m.tor)*w.spd,vy:Math.sin(m.tor)*w.spd,dmg:w.dmg*mul*(1+cf),col:'#7fe9ff',team,len:16,big:1,life:200,range:1e9,trav:0,blast:0});m.fl.armR=7;
     tone(700,.25,'sawtooth',.05,180);break;}
   }
 }
