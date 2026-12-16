@@ -4,8 +4,8 @@ A VS mech arena game (original cross between Wii Play *Tanks!* and MechWarrior 3
 Live: https://johnsterne.github.io/steelstride/
 
 ## Play
-- **WASD** walk (double-tap to dash 4 tiles, 2.5 s cooldown) - **mouse** aims the torso - **Left/Right arrows** or gamepad D-pad also rotate the torso
-- **Left / middle / right click** or **Ctrl / Shift / Space** fire weapons 1 / 2 / 3
+- **WASD** walk - **Space** dashes 4 tiles (2.5 s cooldown) - **mouse** aims the torso - **Left/Right arrows** or gamepad D-pad also rotate the torso
+- **Left click / right click / Shift** fire weapons 1 / 2 / 3 (Shift is the charge / lob slot)
 - Menu: players (2-4), Human/CPU per seat, terrain (grass / mech / snow / mix). All-CPU seats = spectator mode with a weapon + ammo panel.
 - 9 weapons: Beam Cannon, Autocannon, Chain Gun - Swarm Rockets, Flame Jet, Drop Mine - Seeker Missiles, Rail Lance, Plasma Cannon
 - Walls are 1-4 tiles tall and hide mechs behind them (visual only; collisions are unchanged)
