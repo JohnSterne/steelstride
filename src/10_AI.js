@@ -65,7 +65,7 @@ function wallAhead(e){
 }
 function aiMech(e){
   const P=nearestFoe(e.x,e.y,e.team);if(!P)return;
-  const B=e.brain||BR.classic,lim=!hasHuman;
+  const B=e.brain||BR.classic,lim=true;
   e.t--;
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
   const thr=findThreat(e),bw=WEAPONS[e.slots[0]];
