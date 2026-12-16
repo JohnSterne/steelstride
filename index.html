@@ -78,7 +78,7 @@ let grid=[],pStart={x:2*T,y:12*T},eSpots=[],mechs=[],projs=[],mines=[],expl=[],p
 let mx=W*.75,my=H*.5,manual=false;const mb=[false,false,false];
 const keys={};
 let sel=[1,3,6],slotW=[1,3,6],ammo=[0,0,0],cdT=[0,0,0],charge=[0,0,0];
-let hoverW=-1,dashCd=0,ghosts=[],rings=[],zaps=[];const lastTap={};const DASHK=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);const DASH_DIST=160,DASH_DUR=14,DASH_CD=150;
+let hoverW=-1,dashCd=0,ghosts=[],rings=[],zaps=[];const lastTap={};const DASHK=new Set(['w','a','s','d']);const DASH_DIST=160,DASH_DUR=14,DASH_CD=150;
 
 const tileAt=(x,y)=>{const c=Math.floor(x/T),r=Math.floor(y/T);return (c<0||r<0||c>=COLS||r>=ROWS)?3:grid[r][c];};
 const bulletSolid=(x,y)=>{const t=tileAt(x,y);return t===1||t===3;};
@@ -409,7 +409,7 @@ function aiMech(e){
 /* ---------- player ---------- */
 function triggerDash(){
   if(state!=='play'||!player||!player.alive||player.dash||dashCd>0)return;
-  const ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ax,ay);
+  const ax=(keys.d?1:0)-(keys.a?1:0),ay=(keys.s?1:0)-(keys.w?1:0),l=Math.hypot(ax,ay);
   if(!l)return;
   player.dash={dx:ax/l,dy:ay/l,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};
   player.legA=Math.atan2(ay,ax);dashCd=DASH_CD;
@@ -434,7 +434,7 @@ function dashStep(p){
 const FKEYS=['control','shift',' '];
 function firing(i){return !!(keys[FKEYS[i]]||mb[i]);}
 function padTurn(){
-  let t=0;
+  let t=(keys.arrowright?1:0)-(keys.arrowleft?1:0);
   try{const gps=navigator.getGamepads?navigator.getGamepads():[];
     for(const g of gps){if(!g||!g.connected)continue;const b=g.buttons;
       if(b[14]&&b[14].pressed)t-=1;if(b[15]&&b[15].pressed)t+=1;}}catch(e){}
@@ -442,7 +442,7 @@ function padTurn(){
 }
 function playerUpdate(){
   const p=player;
-  const ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ax,ay);
+  const ax=(keys.d?1:0)-(keys.a?1:0),ay=(keys.s?1:0)-(keys.w?1:0),l=Math.hypot(ax,ay);
   const ox=p.x,oy=p.y;
   if(p.dash){dashStep(p);}
   else if(l>0){const want=Math.atan2(ay,ax);p.legA=turn(p.legA,want,.12);const f=Math.max(0,Math.cos(angDiff(p.legA,want)));moveMech(p,Math.cos(p.legA)*1.8*f,Math.sin(p.legA)*1.8*f);}
@@ -674,7 +674,7 @@ function render(){
     ctx.drawImage(floorC,0,0,W,H);ctx.drawImage(blockC,0,0,W,H);ctx.fillStyle='rgba(30,16,4,.55)';ctx.fillRect(0,0,W,H);
     outlined('STEELSTRIDE',W/2,130,104,'#fff4d6');
     outlined('Mech arena versus',W/2,208,26,'#ffd45a');
-    ['WASD / arrows  -  walk the legs','Mouse  -  swing the torso     D-pad left / right  -  turn the torso by hand','Left / middle / right click  -  fire weapon 1 / 2 / 3','Or Ctrl / Shift / Space for weapon 1 / 2 / 3     P  -  pause     M  -  sound','Double-tap a move key  -  dash 4 tiles (2.5 second cooldown)','Tip: Ctrl+W closes the browser tab, so walk with the arrow keys while firing with Ctrl'].forEach((l,i)=>outlined(l,W/2,280+i*32,18,'#f3e6c4'));
+    ['WASD  -  walk the legs','Mouse  -  swing the torso     Left / Right arrows (or D-pad)  -  turn the torso','Left / middle / right click  -  fire weapon 1 / 2 / 3','Or Ctrl / Shift / Space for weapon 1 / 2 / 3     P  -  pause     M  -  sound','Double-tap a move key  -  dash 4 tiles (2.5 second cooldown)','Tip: Ctrl+W closes the browser tab, so use Shift or Space (or the mouse) to fire while walking with W'].forEach((l,i)=>outlined(l,W/2,280+i*32,18,'#f3e6c4'));
     const m=makeMech(W/2,515,0);m.tor=Math.atan2(my-515,mx-W/2);m.phase=frame/10;drawMech(m);
     outlined(Math.floor(frame/30)%2?'Click to start':'',W/2,590,30,'#fff4d6');
     drawCursor();return;
