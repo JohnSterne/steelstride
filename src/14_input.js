@@ -41,7 +41,7 @@ window.addEventListener('keydown',e=>{
     if(k==='escape'&&state==='loadout')startDemo();
   }
   keys[k]=true;
-  if(!e.repeat&&DASHK.has(k)){if(frame-(lastTap[k]===undefined?-99:lastTap[k])<=16){triggerDash();lastTap[k]=-99;}else lastTap[k]=frame;}
+  if(!e.repeat&&k===' ')triggerDash();
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mb[0]=mb[1]=mb[2]=false;if(state==='play'){prevState='play';setState('paused');}});

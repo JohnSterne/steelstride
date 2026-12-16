@@ -2,9 +2,9 @@
 function triggerDash(){
   if(state!=='play'||!player||!player.alive||player.dash||dashCd>0)return;
   const ax=(keys.d?1:0)-(keys.a?1:0),ay=(keys.s?1:0)-(keys.w?1:0),l=Math.hypot(ax,ay);
-  if(!l)return;
-  player.dash={dx:ax/l,dy:ay/l,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};
-  player.legA=Math.atan2(ay,ax);dashCd=DASH_CD;
+  const ux=l?ax/l:Math.cos(player.legA),uy=l?ay/l:Math.sin(player.legA);
+  player.dash={dx:ux,dy:uy,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};
+  player.legA=Math.atan2(uy,ux);dashCd=DASH_CD;
   rings.push({x:player.x,y:player.y,t:0,max:16,r:34,a:.7});
   spark(player.x,player.y,10,['rgba(235,235,235,.8)','rgba(190,200,210,.7)'],2.4);
   tone(260,.22,'sawtooth',.04,1100);
@@ -23,8 +23,7 @@ function dashStep(p){
     spark(p.x,p.y,blocked?12:8,['rgba(235,235,235,.8)','#ffd45a'],blocked?3:2);boom(.07,.14);
   }
 }
-const FKEYS=['control','shift',' '];
-function firing(i){return !!(keys[FKEYS[i]]||mb[i]);}
+function firing(i){return i===0?!!mb[0]:i===1?!!mb[2]:!!keys.shift;}
 function padTurn(){
   let t=(keys.arrowright?1:0)-(keys.arrowleft?1:0);
   try{const gps=navigator.getGamepads?navigator.getGamepads():[];
