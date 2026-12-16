@@ -450,11 +450,11 @@ function leadAngle(e,k,spd){
 }
 /* AI brains. 'classic' is the frozen original rival AI; every other brain only adds skills on top of it. */
 const BR={
-  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,cdMul:1.7,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300},
+  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,cdMul:1.7,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
 };
 function mkBrain(name,o){BR[name]=Object.assign({},BR.classic,{name},o);return BR[name];}
 /* Watch-mode personalities, tuned from 1000+ duel simulations (see ai_sim notes). Only used when every seat is a bot. */
-const SKILLS={dashDodge:true,dashCover:true,dashEngage:true,mineLayer:true,mineBias:true,mineD:380};
+const SKILLS={dashDodge:true,dashCover:true,dashEngage:true,mineLayer:true,mineBias:true,mineD:380,volley:true,volleyWin:70};
 mkBrain('Sniper', Object.assign({label:'Sniper', cdMul:1.1,near:230,far:420},SKILLS));
 mkBrain('Sapper', Object.assign({label:'Sapper', cdMul:1.1,near:230,far:420,breakAfter:60},SKILLS));
 mkBrain('Ghost',  Object.assign({label:'Ghost',  cdMul:1.1,near:230,far:420,breakAfter:60,retreat:true},SKILLS));
@@ -573,26 +573,30 @@ function aiMech(e){
   const los=lineClear(e.x,e.y,P.x,P.y),aligned=!engage&&Math.abs(angDiff(e.tor,a))<.1;
   e.nl=los?0:(e.nl|0)+1;
   const brk=B.breakAfter!==null&&e.nl>=B.breakAfter,wb=brk?wallAhead(e):{t:0,d:0,near:false};
-  for(let i=0;i<3;i++){
-    if(--e.cdE[i]>0)continue;
+  const V=B.volley;let volley=false;
+  const trySlot=(i,early)=>{
     if(engage&&i===0){
-      if(Math.abs(angDiff(e.tor,pdA))<.05){{const sl=slowOf(0);fireWeapon(e,bw,0);spend(0);e.cdE[0]=(bw.cd>20?Math.round(bw.cd*.45):bw.cd+2)*sl;}}else e.cdE[0]=0;
-      continue;
+      if(early)return;
+      if(Math.abs(angDiff(e.tor,pdA))<.05){const sl=slowOf(0);fireWeapon(e,bw,0);spend(0);e.cdE[0]=(bw.cd>20?Math.round(bw.cd*.45):bw.cd+2)*sl;}else e.cdE[0]=0;
+      return;
     }
-    if(!can(i)){e.cdE[i]=20;continue;}
+    if(!can(i)){if(!early)e.cdE[i]=20;return;}
     const w=WEAPONS[e.slots[i]];let fire=false,chg=0;
     switch(w.kind){
       case 'bolt':fire=los&&aligned&&d<520;break;
-      case 'rocket':fire=(los&&aligned&&d>180)||(!los&&aligned&&wb.t===1&&wb.d>95&&wb.d<340);break;
+      case 'rocket':fire=(los&&aligned&&d>(V?90:180))||(!los&&aligned&&wb.t===1&&wb.d>95&&wb.d<340);break;
       case 'flame':fire=(los&&aligned&&d<125)||(!los&&aligned&&wb.t===1&&wb.d<105);break;
-      case 'mine':fire=d<190&&rand()<.04;break;
-      case 'seeker':fire=Math.abs(angDiff(e.tor,a))<.5&&d>140;break;
+      case 'mine':fire=V?(los&&d<260&&rand()<.1):(d<190&&rand()<.04);break;
+      case 'seeker':fire=Math.abs(angDiff(e.tor,a))<.5&&d>(V?100:140);break;
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
       case 'arcbolt':{const wr=los?null:wallRuns(e.x,e.y,P.x,P.y),oneWall=wr&&wr.runs===1&&!wr.border&&wr.len<=T*1.45;fire=(los||oneWall)&&aligned&&d<560;}chg=8+clamp((d+60-150)/470,0,1)*(SAFE-8);break;
     }
-    if(fire){const sl=slowOf(i);fireWeapon(e,w,chg);spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl);}
-    else e.cdE[i]=0;
-  }
+    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
+    else if(!early)e.cdE[i]=0;
+  };
+  for(let i=0;i<3;i++){if(--e.cdE[i]>0)continue;trySlot(i,false);}
+  /* volley: when one weapon fires, every other weapon that is nearly ready and in range fires with it */
+  if(V&&volley)for(let i=0;i<3;i++)if(e.cdE[i]>0&&e.cdE[i]<=B.volleyWin)trySlot(i,true);
 }
 
 /* ---------- player ---------- */
