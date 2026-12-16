@@ -41,7 +41,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.button>=0&&e.button<=2)mb[e.button]=true;
   syncBtn(e);
 });
-window.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){touchUp(e);return;}if(e.button>=0&&e.button<=2)mb[e.button]=false;syncBtn(e);});
+window.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){if(!fsUp(e))touchUp(e);return;}if(e.button>=0&&e.button<=2)mb[e.button]=false;syncBtn(e);});
 window.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')touchUp(e);});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();

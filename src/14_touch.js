@@ -13,6 +13,7 @@ const thit=(x,y,b,pad)=>Math.hypot(x-b.x,y-b.y)<=b.r+(pad||0);
 function touchDown(e){
   const [x,y]=tpos(e);
   mx=x;my=y;
+  if(fsDown(e,x,y))return true;
   if(state==='paused'){if(inRect(x,y,QUITB)){camp=null;setState('loadout');}else setState(prevState);return true;}
   if(!tcInPlay())return false;
   let role;
@@ -44,6 +45,7 @@ function touchCalc(){
 function touchAim(){if(taim!==null&&player){mx=player.x+Math.cos(taim)*220;my=player.y+Math.sin(taim)*220;manual=false;}}
 function drawTouch(){
   if(!touchOn||demo)return;
+  drawFS();
   if(state==='menu'||state==='loadout'){
     ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';rr(ctx,BACKB.x,BACKB.y,BACKB.w,BACKB.h,10);ctx.fill();ctx.restore();
     outlined('< Back',BACKB.x+BACKB.w/2,BACKB.y+BACKB.h/2,16,'#fff4d6');return;
@@ -69,4 +71,33 @@ function drawTouch(){
   ctx.globalAlpha=.55;ctx.fillStyle='rgba(20,24,30,.75)';ctx.beginPath();ctx.arc(TB.pause.x,TB.pause.y,TB.pause.r,0,TAU);ctx.fill();ctx.strokeStyle='#fff4d6';ctx.stroke();
   ctx.fillStyle='#fff4d6';ctx.fillRect(TB.pause.x-7,TB.pause.y-8,5,16);ctx.fillRect(TB.pause.x+2,TB.pause.y-8,5,16);
   ctx.restore();
+}
+
+/* phones: fit the game to the part of the screen that is actually visible (browser toolbars shrink it), and offer fullscreen */
+const wrapEl=document.getElementById('wrap');
+function fitTouch(){
+  if(!TOUCH_PRIMARY)return;
+  const vv=window.visualViewport,w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight,ww=Math.min(w,h*1.5);
+  wrapEl.style.width=ww+'px';wrapEl.style.height=(ww/1.5)+'px';
+}
+fitTouch();addEventListener('resize',fitTouch);addEventListener('orientationchange',()=>setTimeout(fitTouch,200));
+if(window.visualViewport)visualViewport.addEventListener('resize',fitTouch);
+const FSB={x:W-122,y:12,w:108,h:34};
+const fsOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+const inFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function toggleFS(){
+  try{
+    if(inFS()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+    const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
+    const pr=rq.call(el);const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}};
+    if(pr&&pr.then)pr.then(lock).catch(()=>{});else lock();
+  }catch(_){}
+}
+let fsId=null;
+function fsDown(e,x,y){if(!fsOK||!touchOn)return false;if((state==='menu'||state==='loadout'||state==='paused')&&inRect(x,y,FSB)){fsId=e.pointerId;return true;}return false;}
+function fsUp(e){if(fsId===e.pointerId){fsId=null;toggleFS();return true;}return false;}
+function drawFS(){
+  if(!fsOK||!touchOn||demo||!(state==='menu'||state==='loadout'||state==='paused'))return;
+  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';rr(ctx,FSB.x,FSB.y,FSB.w,FSB.h,10);ctx.fill();ctx.restore();
+  outlined(inFS()?'Exit full':'Fullscreen',FSB.x+FSB.w/2,FSB.y+FSB.h/2,14,'#fff4d6');
 }
