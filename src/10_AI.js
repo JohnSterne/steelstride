@@ -18,7 +18,7 @@ function seekerAlert(e){
   if(flying)e.wary=true;
   if(!e.wary)return false;
   let left=false;
-  if(e.brain.retreat&&!hasHuman){for(const m of mechs)if(m.alive&&m.team!==e.team&&m.am)for(let i=0;i<3;i++)if(WEAPONS[m.slots[i]].kind==='seeker'&&m.am[i]>0)left=true;
+  if(e.brain.retreat){for(const m of mechs)if(m.alive&&m.team!==e.team&&m.am)for(let i=0;i<3;i++)if(WEAPONS[m.slots[i]].kind==='seeker'&&m.am[i]>0)left=true;
     if(flying||left)e.waryT=120;else if(--e.waryT<=0)e.wary=false;}
   else{
   if(player&&player.alive&&player.team!==e.team)for(let i=0;i<3;i++)if(WEAPONS[slotW[i]].kind==='seeker'&&ammo[i]>0)left=true;

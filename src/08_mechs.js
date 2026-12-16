@@ -1,6 +1,6 @@
 /* ---------- mechs ---------- */
 function makeMech(x,y,team,ai){
-  return {x,y,r:15,legA:0,tor:0,phase:0,hp:100,maxhp:100,alive:true,team,ai:!!ai,armR:true,fl:{},hurt:0,side:0,dmgMul:ai&&hasHuman?.7:1,
+  return {x,y,r:15,legA:0,tor:0,phase:0,hp:100,maxhp:100,alive:true,team,ai:!!ai,armR:true,fl:{},hurt:0,side:0,dmgMul:1,
     cdE:[40+rand()*40,80+rand()*60,150+rand()*100],slots:[1,3,6],pd:-1,strafe:rand()<.5?1:-1,aimErr:0,t:0,stuck:0,ox:x,oy:y,moving:0,wary:false,waryT:0};
 }
 function startRound(){
@@ -22,7 +22,7 @@ function startRound(){
     m.am=m.slots.map(k=>WEAPONS[k].ammo);m.brain=BR.classic;
     mechs.push(m);
   }
-  if(!hasHuman){const pool=PERSONAS.slice();for(let i=pool.length-1;i>0;i--){const j=rand()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]];}
+  {const pool=PERSONAS.slice();for(let i=pool.length-1;i>0;i--){const j=rand()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]];}
     mechs.forEach((m,i)=>{m.brain=BR[pool[i%pool.length]];});}
   if(!player){player=makeMech(pStart.x,pStart.y,-1,false);player.alive=false;}
   setState('intro');
