@@ -1,10 +1,11 @@
 /* ---------- weapons ---------- */
 const TIERS=['Main gun','Tactical','Heavy'];
 const MOUNTN={armL:'Left arm',armR:'Right arm',shoulders:'Shoulders',rear:'Rear drop'};
+const RESERVE_SLOW=3; /* main guns at 0 ammo keep firing, but this many times slower */
 const WEAPONS=[
- {name:'Beam Cannon',  tier:0,mount:'armL',ammo:40,cd:42,use:1,kind:'bolt',sa:3,dmg:14,spd:13,col:'#ff5a5a',len:24,desc:'Slow fire rate, heavy damage. Fast red bolt from the left arm.'},
- {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, desc:'Balanced fire rate and damage. Reliable all-rounder.'},
- {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#fff0b8',len:6,spread:.05,desc:'Very rapid fire with low damage per hit. Lots of ammo.'},
+ {name:'Beam Cannon',  tier:0,mount:'armL',ammo:40,cd:42,use:1,kind:'bolt',sa:3,dmg:14,spd:13,col:'#ff5a5a',len:24,reserve:true,desc:'Slow fire rate, heavy damage. Fast red bolt from the left arm. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
+ {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, reserve:true,desc:'Balanced fire rate and damage. Reliable all-rounder. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
+ {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#fff0b8',len:6,spread:.05,reserve:true,desc:'Very rapid fire with low damage per hit. Lots of ammo. Main guns never run dry: at 0 ammo it keeps firing at 1/3 of its normal rate.'},
  {name:'Swarm Rockets',tier:1,mount:'shoulders',ammo:20,cd:48,use:1,kind:'rocket',dmg:9,blast:30,spd:5.6,desc:'A rocket from each shoulder. Straight flight, no homing. Blasts crack and break blocks.'},
  {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and melts through blocks in a second or two.'},
  {name:'Drop Mine',    tier:1,mount:'rear',ammo:20,cd:40,use:1,kind:'mine',dmg:40,blast:70,desc:'Dropped behind you and left on the field. Arms in a third of a second, blends into the floor after 5 seconds, and only blows up when an enemy steps on it. The blast flattens nearby blocks and can set off other mines.'},

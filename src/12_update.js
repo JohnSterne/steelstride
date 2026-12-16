@@ -1,9 +1,10 @@
 /* ---------- update ---------- */
 function updateWorld(){
-  if(!hasHuman&&state==='play'){
+  if(state==='play'){
     let sig=0;for(const m of mechs)if(m.alive){sig+=m.hp;if(m.am)for(const v of m.am)sig+=v;}
+    if(player&&player.alive)for(const v of ammo)sig+=v;
     if(Math.abs(sig-(stallSig||0))<.01)stall++;else{stall=0;stallSig=sig;}
-    if(stall>1500){stall=0;roundWinner=-1;setState('clear');}
+    if(!hasHuman&&stall>2100){stall=0;roundWinner=-1;setState('clear');}
   }
   for(const m of mechs)if(m.alive&&m.ai)aiMech(m);
   if(player.alive)playerUpdate();

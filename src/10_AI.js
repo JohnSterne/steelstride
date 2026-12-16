@@ -57,6 +57,8 @@ mkBrain('Ghost',  {label:'Ghost',  cdMul:1.1,near:230,far:420,breakAfter:60,retr
 mkBrain('Charger',{label:'Charger',cdMul:1.1,near:230,far:420,breakAfter:60,dashFlame:true});
 BR.classic.label='Classic';
 const PERSONAS=['classic','Sniper','Sapper','Ghost','Charger'];
+/* Anti-standoff: after 15 s with no damage and no shots, every bot hunts - closes in and breaks walls. */
+mkBrain('hunter',{push:0,breakAfter:0,near:120,far:240,label:'Hunter'});
 function wallAhead(e){
   let t=0,dd=0;
   for(let r=20;r<=360;r+=10){const tt=tileAt(e.x+Math.cos(e.tor)*r,e.y+Math.sin(e.tor)*r);if(tt===1||tt===3){t=tt;dd=r;break;}}
@@ -65,12 +67,12 @@ function wallAhead(e){
 }
 function aiMech(e){
   const P=nearestFoe(e.x,e.y,e.team);if(!P)return;
-  const B=e.brain||BR.classic,lim=true;
+  const B=stall>900?BR.hunter:(e.brain||BR.classic),lim=true;
   e.t--;
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
   const thr=findThreat(e),bw=WEAPONS[e.slots[0]];
   if(thr){if(e.pd<0)e.pd=6;if(e.pd>0)e.pd--;}else e.pd=-1;
-  const can=i=>!lim||e.am[i]>0,spend=i=>{if(lim)e.am[i]=Math.max(0,e.am[i]-WEAPONS[e.slots[i]].use);};
+  const can=i=>!lim||e.am[i]>0||WEAPONS[e.slots[i]].reserve,slowOf=i=>lim&&e.am[i]<=0?RESERVE_SLOW:1,spend=i=>{if(lim)e.am[i]=Math.max(0,e.am[i]-WEAPONS[e.slots[i]].use);};
   const engage=!!thr&&e.pd===0&&bw.kind==='bolt'&&can(0);
   let pdA=0;
   if(engage){pdA=leadAngle(e,thr,bw.spd);e.tor=turn(e.tor,pdA,.1);}
@@ -104,7 +106,7 @@ function aiMech(e){
   for(let i=0;i<3;i++){
     if(--e.cdE[i]>0)continue;
     if(engage&&i===0){
-      if(Math.abs(angDiff(e.tor,pdA))<.05){fireWeapon(e,bw,0);spend(0);e.cdE[0]=bw.cd>20?Math.round(bw.cd*.45):bw.cd+2;}else e.cdE[0]=0;
+      if(Math.abs(angDiff(e.tor,pdA))<.05){{const sl=slowOf(0);fireWeapon(e,bw,0);spend(0);e.cdE[0]=(bw.cd>20?Math.round(bw.cd*.45):bw.cd+2)*sl;}}else e.cdE[0]=0;
       continue;
     }
     if(!can(i)){e.cdE[i]=20;continue;}
@@ -118,7 +120,7 @@ function aiMech(e){
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
       case 'arcbolt':{const wr=los?null:wallRuns(e.x,e.y,P.x,P.y),oneWall=wr&&wr.runs===1&&!wr.border&&wr.len<=T*1.45;fire=(los||oneWall)&&aligned&&d<560;}chg=8+clamp((d+60-150)/470,0,1)*(SAFE-8);break;
     }
-    if(fire){fireWeapon(e,w,chg);spend(i);e.cdE[i]=Math.round(w.cd*B.cdMul)+(rand()*10|0);}
+    if(fire){const sl=slowOf(i);fireWeapon(e,w,chg);spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl);}
     else e.cdE[i]=0;
   }
 }

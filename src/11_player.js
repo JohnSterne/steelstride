@@ -50,8 +50,8 @@ function playerUpdate(){
       if(!p.armR){charge[i]=0;continue;}
       if(held&&ammo[i]>0){charge[i]++;if(charge[i]===SAFE)tone(900,.1,'square',.05);if(charge[i]>OVER){blowArm(p);charge[i]=0;}}
       else if(charge[i]>0){if(charge[i]>=8&&cdT[i]<=0&&ammo[i]>0){fireWeapon(p,w,charge[i]);ammo[i]-=w.use;cdT[i]=w.cd;}charge[i]=0;}
-    }else if(held&&cdT[i]<=0&&ammo[i]>0){
-      fireWeapon(p,w,0);ammo[i]=Math.max(0,ammo[i]-w.use);cdT[i]=w.cd;
+    }else if(held&&cdT[i]<=0&&(ammo[i]>0||w.reserve)){
+      const slow=ammo[i]<=0?RESERVE_SLOW:1;fireWeapon(p,w,0);ammo[i]=Math.max(0,ammo[i]-w.use);cdT[i]=w.cd*slow;
     }
   }
 }

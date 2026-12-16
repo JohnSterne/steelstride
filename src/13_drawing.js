@@ -118,7 +118,7 @@ function botPanel(){
     for(let k=0;k<3;k++){
       const w=WEAPONS[m.slots[k]],cx=x+28+k*65,n=Math.ceil(m.am[k]),empty=n<=0;
       outlined(SHORT[m.slots[k]],cx+30,y+11,10,al?'#d8c7a0':'#888','center');
-      outlined(String(n),cx+30,y+25,14,!al?'#888':empty?'#ff6a4a':'#ffd45a','center');
+      outlined(empty&&w.reserve?'0 (1/3)':String(n),cx+30,y+25,empty&&w.reserve?12:14,!al?'#888':empty?(w.reserve?'#ffb347':'#ff6a4a'):'#ffd45a','center');
     }
   }
 }
@@ -141,7 +141,8 @@ function drawHUD(){
     if(w.charge&&charge[i]>0){const p=Math.min(1,charge[i]/OVER);ctx.fillStyle=charge[i]>SAFE?'rgba(255,70,50,.85)':'rgba(120,230,255,.8)';ctx.fillRect(x+4,y+24,(bw-8)*p,4);ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x+4+(bw-8)*SAFE/OVER,y+22,1.5,8);}
     outlined(['Ctrl','Shift','Space'][i],x+8,y+15,12,sel_?'#ffd45a':'#f3e6c4','left');
     outlined(w.name+(dis?' (arm lost)':''),x+56,y+13,13,dis?'#ff8a70':'#fff4d6','left');
-    outlined(String(Math.ceil(ammo[i])),x+bw-10,y+13,14,ammo[i]<=0?'#ff6a4a':'#ffd45a','right');
+    if(ammo[i]<=0&&w.reserve)outlined('0  (1/3 rate)',x+bw-10,y+13,13,'#ffb347','right');
+    else outlined(String(Math.ceil(ammo[i])),x+bw-10,y+13,14,ammo[i]<=0?'#ff6a4a':'#ffd45a','right');
   }
 }
 /* loadout screen */
