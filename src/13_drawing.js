@@ -95,12 +95,12 @@ function hiddenBehindWall(m){
 const MINEFLOOR=['#6aa84a','#2c313a','#e4edf4'];
 function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';}
 function drawMine(m){
-  const camo=clamp((m.age-300)/45,0,1),r=9-camo*3,fl=MINEFLOOR[curTheme];
-  ctx.save();ctx.translate(m.x,m.y);
+  const camo=clamp((m.age-MINE_BLINK)/MINE_SINK,0,1),r=9-camo*3,fl=MINEFLOOR[curTheme],blink=m.age<MINE_BLINK&&m.fuse<0,lit=blink&&(m.age>>3)%2===0;
+  ctx.save();ctx.translate(m.x,m.y);if(blink)ctx.globalAlpha=lit?1:.4;
   ctx.fillStyle='rgba(0,0,0,'+(.3*(1-camo)+.1*camo)+')';ctx.beginPath();ctx.arc(2*(1-camo)+1,3*(1-camo)+1,r,0,TAU);ctx.fill();
   ctx.fillStyle=mixHex('#4a5058',fl,camo*.7);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
   ctx.strokeStyle=mixHex('#1c2025',fl,camo*.4);ctx.lineWidth=2-camo*.8;ctx.stroke();
-  if(camo<1||(frame>>5)%3===0){const on=m.fuse>=0?(frame>>1)%2===0:camo>0?false:(frame>>4)%2===0;
+  if(camo<1||(frame>>5)%3===0){const on=m.fuse>=0?(frame>>1)%2===0:blink?lit:camo>0?false:(frame>>4)%2===0;
     ctx.fillStyle=m.fuse>=0&&on?'#ff3b30':mixHex(on?'#ff3b30':'#761a14',fl,camo*.85);ctx.beginPath();ctx.arc(0,0,3.6-camo*1.6,0,TAU);ctx.fill();}
   ctx.restore();
 }

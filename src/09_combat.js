@@ -79,7 +79,7 @@ function stepProj(b){
   b.age++;
   if(b.type==='lob'){
     if(b.hit>0)b.hit--;const p=b.age/b.ft;b.x=lerp(b.sx,b.tx,Math.min(p,1));b.y=lerp(b.sy,b.ty,Math.min(p,1));b.z=Math.sin(Math.PI*Math.min(p,1))*64;
-    if(p>=1){b.dead=true;if(b.mine){mines.push({x:b.tx,y:b.ty,age:0,arm:20,team:b.team,dmg:b.dmg,r:b.blast,terr:40,fuse:-1});spark(b.tx,b.ty,6,['rgba(200,190,170,.7)','rgba(150,150,140,.6)'],1.6);tone(130,.08,'triangle',.05,60);}else blast(b.tx,b.ty,b.blast,b.dmg,b.team);}return;
+    if(p>=1){b.dead=true;if(b.mine){mines.push({x:b.tx,y:b.ty,age:0,arm:MINE_ARM,team:b.team,dmg:b.dmg,r:b.blast,terr:40,fuse:-1});spark(b.tx,b.ty,6,['rgba(200,190,170,.7)','rgba(150,150,140,.6)'],1.6);tone(130,.08,'triangle',.05,60);}else blast(b.tx,b.ty,b.blast,b.dmg,b.team);}return;
   }
   if(b.type==='seeker'){
     const tg=nearestFoe(b.x,b.y,b.team);
