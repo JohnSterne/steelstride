@@ -450,18 +450,67 @@ function leadAngle(e,k,spd){
 }
 /* AI brains. 'classic' is the frozen original rival AI; every other brain only adds skills on top of it. */
 const BR={
-  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,cdMul:1.7,push:null,dashFlame:false},
+  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,cdMul:1.7,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300},
 };
 function mkBrain(name,o){BR[name]=Object.assign({},BR.classic,{name},o);return BR[name];}
 /* Watch-mode personalities, tuned from 1000+ duel simulations (see ai_sim notes). Only used when every seat is a bot. */
-mkBrain('Sniper', {label:'Sniper', cdMul:1.1,near:230,far:420});
-mkBrain('Sapper', {label:'Sapper', cdMul:1.1,near:230,far:420,breakAfter:60});
-mkBrain('Ghost',  {label:'Ghost',  cdMul:1.1,near:230,far:420,breakAfter:60,retreat:true});
-mkBrain('Charger',{label:'Charger',cdMul:1.1,near:230,far:420,breakAfter:60,dashFlame:true});
+const SKILLS={dashDodge:true,dashCover:true,dashEngage:true,mineLayer:true,mineBias:true,mineD:380};
+mkBrain('Sniper', Object.assign({label:'Sniper', cdMul:1.1,near:230,far:420},SKILLS));
+mkBrain('Sapper', Object.assign({label:'Sapper', cdMul:1.1,near:230,far:420,breakAfter:60},SKILLS));
+mkBrain('Ghost',  Object.assign({label:'Ghost',  cdMul:1.1,near:230,far:420,breakAfter:60,retreat:true},SKILLS));
+mkBrain('Charger',Object.assign({label:'Charger',cdMul:1.1,near:230,far:420,breakAfter:60,dashFlame:true},SKILLS));
 BR.classic.label='Classic';
 const PERSONAS=['classic','Sniper','Sapper','Ghost','Charger'];
 /* Anti-standoff: after 15 s with no damage and no shots, every bot hunts - closes in and breaks walls. */
 mkBrain('hunter',{push:0,breakAfter:0,near:120,far:240,label:'Hunter'});
+/* ---- dash skills (same dash as the player: 4 tiles, 2.5 s cooldown) ---- */
+let botDashes=0;
+function botDash(e,ang){
+  if(e.dash||e.dashCd>0)return false;
+  e.dash={dx:Math.cos(ang),dy:Math.sin(ang),t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};e.dashCd=DASH_CD;e.legA=ang;botDashes++;
+  rings.push({x:e.x,y:e.y,t:0,max:16,r:34,a:.7});spark(e.x,e.y,10,['rgba(235,235,235,.8)','rgba(190,200,210,.7)'],2.4);tone(260,.22,'sawtooth',.04,1100);
+  return true;
+}
+function dashPathOk(e,ang,len){const x=e.x+Math.cos(ang)*len,y=e.y+Math.sin(ang)*len;return !circleHitsSolid(x,y,e.r)&&lineClear(e.x,e.y,x,y);}
+/* heavy shot or shell that will hit this mech soon: returns the angle to dash (sideways / away), or null */
+function dodgeAngle(e){
+  for(const k of projs){
+    if(k.dead||k.team===e.team)continue;
+    if(k.type==='lob'){
+      if(Math.hypot(k.tx-e.x,k.ty-e.y)<95&&k.ft-k.age>6){const a=Math.atan2(e.y-k.ty,e.x-k.tx);for(const o of [0,.6,-.6]){if(dashPathOk(e,a+o,150))return a+o;}}
+    }else if((k.type==='bolt'&&k.dmg>=10)||k.type==='rocket'){
+      const px=e.x-k.x,py=e.y-k.y,v2=k.vx*k.vx+k.vy*k.vy,t=(px*k.vx+py*k.vy)/v2;
+      if(t<=1||t>22)continue;
+      const mx_=k.x+k.vx*t-e.x,my_=k.y+k.vy*t-e.y;if(Math.hypot(mx_,my_)>(k.type==='rocket'?40:26))continue;
+      const sp=Math.sqrt(v2),nx=-k.vy/sp,ny=k.vx/sp,side=(mx_*nx+my_*ny)>0?-1:1;
+      for(const s of [side,-side]){const a=Math.atan2(ny*s,nx*s);if(dashPathOk(e,a,150))return a;}
+    }
+  }
+  return null;
+}
+/* hurt and exposed: find a dash that ends out of the enemy's sight */
+function coverAngle(e,P){
+  let best=null,bd=1e9;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;if(!dashPathOk(e,a,150))continue;
+    const x=e.x+Math.cos(a)*150,y=e.y+Math.sin(a)*150;if(lineClear(x,y,P.x,P.y))continue;
+    const d=Math.hypot(P.x-x,P.y-y);if(d<bd){bd=d;best=a;}}
+  return best;
+}
+/* mine laying: spots tucked beside blocks, spread out from other mines and away from enemies */
+function pickMineSpot(e,P,bias){
+  for(let k=0;k<60;k++){
+    const c=1+(rand()*(COLS-2)|0),r=1+(rand()*(ROWS-2)|0);
+    if(grid[r][c]!==0)continue;
+    if(grid[r-1][c]!==1&&grid[r+1][c]!==1&&grid[r][c-1]!==1&&grid[r][c+1]!==1)continue;
+    const x=c*T+T/2,y=r*T+T/2;
+    if(mines.some(m=>Math.hypot(m.x-x,m.y-y)<110))continue;
+    if(mechs.some(m=>m.alive&&m.team!==e.team&&Math.hypot(m.x-x,m.y-y)<200))continue;
+    if(Math.hypot(e.x-x,e.y-y)<110||circleHitsSolid(x,y,e.r))continue;
+    if(bias&&k<45&&Math.hypot(P.x-x,P.y-y)>460)continue;
+    return {x,y};
+  }
+  return null;
+}
 function wallAhead(e){
   let t=0,dd=0;
   for(let r=20;r<=360;r+=10){const tt=tileAt(e.x+Math.cos(e.tor)*r,e.y+Math.sin(e.tor)*r);if(tt===1||tt===3){t=tt;dd=r;break;}}
@@ -494,9 +543,27 @@ function aiMech(e){
   if(B.push!==null&&e.nl>=B.push&&!thr)want=a;
   if(circleHitsSolid(e.x+Math.cos(want)*26,e.y+Math.sin(want)*26,e.r-3)){want+=e.strafe*1.3;}
   if(e.dashCd>0)e.dashCd--;
+  const mi=e.slots.indexOf(5);
+  if(B.mineLayer&&mi>=0&&e.am[mi]>1&&!thr&&!e.wary&&stall<900){
+    if(e.mineCd>0)e.mineCd--;
+    const own=mines.reduce((n,m)=>n+(m.team===e.team?1:0),0);
+    if(e.mp&&++e.mpT>420){e.mp=null;e.mineCd=120;}
+    if(!e.mp&&!(e.mineCd>0)&&own<6&&(e.nl>30||d>B.mineD)){e.mp=pickMineSpot(e,P,B.mineBias);e.mpT=0;if(!e.mp)e.mineCd=120;}
+    if(e.mp){
+      const sx=e.mp.x-e.x,sy=e.mp.y-e.y,sd=Math.hypot(sx,sy);
+      if(sd<22){fireWeapon(e,WEAPONS[5],0);spend(mi);e.mp=null;e.mineCd=90;}
+      else{want=Math.atan2(sy,sx);if(sd>190&&lineClear(e.x,e.y,e.mp.x,e.mp.y)&&dashPathOk(e,want,150))botDash(e,want);}
+    }
+  }else e.mp=null;
+  if(B.dashDodge&&!e.dash&&!(e.dashCd>0)){const da=dodgeAngle(e);if(da!==null)botDash(e,da);}
+  if(B.dashCover&&!e.dash&&!(e.dashCd>0)){
+    if(e.hpPrev===undefined)e.hpPrev=e.hp;
+    e.hpLog=(e.hpLog||[]);e.hpLog.push(e.hp);if(e.hpLog.length>40)e.hpLog.shift();
+    if(e.hpLog[0]-e.hp>=8&&lineClear(e.x,e.y,P.x,P.y)){const ca=coverAngle(e,P);if(ca!==null)botDash(e,ca);}
+  }
+  if(B.dashEngage&&!e.dash&&!(e.dashCd>0)&&!e.wary&&!thr&&d>B.far+140&&lineClear(e.x,e.y,P.x,P.y)&&dashPathOk(e,a,150))botDash(e,a);
   if(flamer&&!e.dash&&!(e.dashCd>0)&&!thr&&lineClear(e.x,e.y,P.x,P.y)&&d>185&&d<300&&Math.abs(angDiff(e.tor,a))<.35){
-    e.dash={dx:Math.cos(a),dy:Math.sin(a),t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};e.dashCd=DASH_CD+30;e.legA=a;
-    rings.push({x:e.x,y:e.y,t:0,max:16,r:34,a:.7});spark(e.x,e.y,10,['rgba(235,235,235,.8)','rgba(190,200,210,.7)'],2.4);tone(260,.22,'sawtooth',.04,1100);
+    botDash(e,a);
   }
   e.legA=turn(e.legA,want,.1);
   const f=Math.max(0,Math.cos(angDiff(e.legA,want))),ox=e.x,oy=e.y;
