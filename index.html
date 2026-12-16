@@ -10,10 +10,13 @@ html,body{margin:0;height:100%;background:#0f1216;overflow:hidden}
 body{display:flex;align-items:center;justify-content:center}
 #wrap{width:min(100vw,calc(100vh*1.5));aspect-ratio:3/2}
 canvas{width:100%;height:100%;display:block;cursor:none;outline:none;touch-action:none}
+#rot{display:none;position:fixed;inset:0;background:#0f1216;color:#f3e6c4;font:700 20px system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:9}
+@media (pointer:coarse) and (orientation:portrait){#rot{display:flex}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="rot">Rotate your phone to landscape to play</div>
 <div id="wrap"><canvas id="c" tabindex="0"></canvas></div>
 <script>
 (()=>{
@@ -633,7 +636,7 @@ function aiMech(e){
 /* ---------- player ---------- */
 function triggerDash(){
   if(state!=='play'||!player||!player.alive||player.dash||dashCd>0)return;
-  const ax=(keys.d?1:0)-(keys.a?1:0),ay=(keys.s?1:0)-(keys.w?1:0),l=Math.hypot(ax,ay);
+  const ax=(keys.d?1:0)-(keys.a?1:0)+tmove.x,ay=(keys.s?1:0)-(keys.w?1:0)+tmove.y,l=Math.hypot(ax,ay);
   const ux=l?ax/l:Math.cos(player.legA),uy=l?ay/l:Math.sin(player.legA);
   player.dash={dx:ux,dy:uy,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};
   player.legA=Math.atan2(uy,ux);dashCd=DASH_CD;
@@ -655,7 +658,7 @@ function dashStep(p){
     spark(p.x,p.y,blocked?12:8,['rgba(235,235,235,.8)','#ffd45a'],blocked?3:2);boom(.07,.14);
   }
 }
-function firing(i){return i===0?!!mb[0]:i===1?!!mb[2]:!!keys.shift;}
+function firing(i){return i===0?!!mb[0]||tfire[0]:i===1?!!mb[2]||tfire[1]:!!keys.shift||tfire[2];}
 function padTurn(){
   let t=(keys.arrowright?1:0)-(keys.arrowleft?1:0);
   try{const gps=navigator.getGamepads?navigator.getGamepads():[];
@@ -664,8 +667,8 @@ function padTurn(){
   return Math.max(-1,Math.min(1,t));
 }
 function playerUpdate(){
-  const p=player;
-  const ax=(keys.d?1:0)-(keys.a?1:0),ay=(keys.s?1:0)-(keys.w?1:0),l=Math.hypot(ax,ay);
+  const p=player;touchAim();
+  const ax=(keys.d?1:0)-(keys.a?1:0)+tmove.x,ay=(keys.s?1:0)-(keys.w?1:0)+tmove.y,l=Math.hypot(ax,ay);
   const ox=p.x,oy=p.y;
   if(p.dash){dashStep(p);}
   else if(l>0){const want=Math.atan2(ay,ax);p.legA=turn(p.legA,want,.12);const f=Math.max(0,Math.cos(angDiff(p.legA,want)));moveMech(p,Math.cos(p.legA)*1.8*f,Math.sin(p.legA)*1.8*f);}
@@ -861,6 +864,7 @@ function banner(l1,l2,l3){
   if(l3)outlined(l3,W/2,H/2+58,20,'#d8c7a0');
 }
 function drawCursor(){
+  if(touchOn)return;
   ctx.save();ctx.translate(mx,my);
   for(const pass of [0,1]){ctx.strokeStyle=pass?'#fff':'rgba(30,10,0,.8)';ctx.lineWidth=pass?1.6:3.6;ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.moveTo(-15,0);ctx.lineTo(-5,0);ctx.moveTo(15,0);ctx.lineTo(5,0);ctx.moveTo(0,-15);ctx.lineTo(0,-5);ctx.moveTo(0,15);ctx.lineTo(0,5);ctx.stroke();}
   ctx.restore();
@@ -974,7 +978,8 @@ function drawLoadout(){
   const sp=mode==='sp',prep=!!(camp&&camp.prep);
   outlined(prep?(camp.failed?'Mech destroyed':'Level '+(camp.lv-1)+' cleared'):sp?'Campaign - choose your loadout':'Match setup - choose your loadout',W/2,52,34,'#fff4d6');
   outlined(prep?(camp.failed?'Lives left: '+camp.lives+'   -   adjust your loadout and retry level '+camp.lv:'Adjust your loadout for level '+camp.lv+(camp.bonus?'   -   bonus life awarded':'')):sp?'Pick one weapon from each row. Clear levels to unlock more weapons.':'Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,90,16,'#d8c7a0');
-  outlined('WASD walk  -  Space dash  -  mouse aims  -  Left / Right click and Shift fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc back',W/2,116,13,'#f3e6c4');
+  if(touchOn)outlined('Left thumb walks  -  right thumb aims, push far to fire  -  buttons for tactical, heavy and dash',W/2,116,13,'#f3e6c4');
+  else outlined('WASD walk  -  Space dash  -  mouse aims  -  Left / Right click and Shift fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc back',W/2,116,13,'#f3e6c4');
   for(let t=0;t<3;t++){
     const y=CELL.y0+t*(CELL.s+CELL.gy)+CELL.s/2;
     outlined(TIERS[t],CELL.x0-18,y-8,18,'#fff4d6','right');
@@ -1037,7 +1042,7 @@ function drawLoadout(){
   outlined(sum,320,545,15,'#f3e6c4');}
   const hb=inRect(mx,my,BTN);
   ctx.fillStyle=hb?'#ffd45a':'#e6b93f';rr(ctx,BTN.x,BTN.y,BTN.w,BTN.h,10);ctx.fill();
-  ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1a1405';ctx.fillText(sp?(prep?(camp.failed?'Retry level ':'Start level ')+camp.lv+' (Enter)':'Start campaign (Enter)'):seatCPU.slice(0,nP).every(v=>v)?'Watch match (Enter)':'Start match (Enter)',BTN.x+BTN.w/2,BTN.y+BTN.h/2);
+  ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1a1405';ctx.fillText(sp?(prep?(camp.failed?'Retry level ':'Start level ')+camp.lv+(touchOn?'':' (Enter)'):'Start campaign'+(touchOn?'':' (Enter)')):seatCPU.slice(0,nP).every(v=>v)?'Watch match'+(touchOn?'':' (Enter)'):'Start match'+(touchOn?'':' (Enter)'),BTN.x+BTN.w/2,BTN.y+BTN.h/2);
 }
 function wrapText(txt,x,y,maxW,lh,col){
   ctx.font='500 15px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=col;
@@ -1064,11 +1069,11 @@ function render(){
     ctx.fillStyle=g;ctx.fillRect(0,150,W,180);
     outlined('STEELSTRIDE',W/2,226,104,'#fff4d6');
     outlined('Mech arena',W/2,296,26,'#ffd45a');
-    outlined(Math.floor(frame/30)%2?'Click or press Enter to start':'',W/2,H-60,28,'#fff4d6');
+    outlined(Math.floor(frame/30)%2?(touchOn?'Tap to start':'Click or press Enter to start'):'',W/2,H-60,28,'#fff4d6');
     drawCursor();return;
   }
-  if(state==='menu'){drawMenu();drawCursor();return;}
-  if(state==='loadout'){drawLoadout();drawCursor();return;}
+  if(state==='menu'){drawMenu();drawTouch();drawCursor();return;}
+  if(state==='loadout'){drawLoadout();drawTouch();drawCursor();return;}
   drawWorld();drawHUD();
   if(camp&&campBanner()){}
   else if(state==='intro')banner('Round '+(round+1),hasHuman?('You vs '+(nP-1)+(nP>2?' mechs':' mech')+'  -  first to '+target):(nP+' bots, free-for-all  -  first to '+target),hasHuman?'Left click, right click and Shift fire  -  Space dashes':'Sit back and watch  -  Esc returns to the menu');
@@ -1076,11 +1081,11 @@ function render(){
     if(roundWinner<0)banner('Round drawn','Score: '+sc,'');
     else if(hasHuman)banner(hs&&hs.team===roundWinner?'Round won':'Round lost','Score: '+sc,'');
     else banner(SEATN[roundWinner]+' wins the round','Score: '+sc,'');}
-  else if(state==='paused'){ctx.fillStyle='rgba(30,16,4,.6)';ctx.fillRect(0,0,W,H);banner('Paused','Click or press P to resume','');}
+  else if(state==='paused'){ctx.fillStyle='rgba(30,16,4,.6)';ctx.fillRect(0,0,W,H);banner('Paused',touchOn?'Tap to resume':'Click or press P to resume','');}
   else if(state==='win')banner(hasHuman?(matchWon?'You win the match':'You lose the match'):SEATN[matchWinner]+' wins the match','Final score: '+score.slice(0,nP).join(' - '),'Click to return to the menu');
   if(hasHuman&&state==='play'&&!player.alive)outlined('You were eliminated - watching it play out',W/2,H-20,18,'#ffb08a');
   if(muted)outlined('sound off',W-70,H-12,13,'#d8c7a0');
-  drawCursor();
+  drawTouch();drawCursor();
 }
 
 /* ---------- single player campaign: 20 levels, same layouts and enemy ramp as the Tanks game ---------- */
@@ -1198,13 +1203,16 @@ function exitDemo(){
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];setState('menu');
 }
 /* Held buttons come from e.buttons: with one button already down, pressing or releasing the other fires only a pointermove, never a pointerdown/up */
-function syncBtn(e){if(e.buttons===undefined||state==='paused'||state==='win')return;mb[0]=!!(e.buttons&1);mb[1]=!!(e.buttons&4);mb[2]=!!(e.buttons&2);}
-cv.addEventListener('pointermove',e=>{pos(e);syncBtn(e);});
+function syncBtn(e){if(e.pointerType==='touch'||e.buttons===undefined||state==='paused'||state==='win')return;mb[0]=!!(e.buttons&1);mb[1]=!!(e.buttons&4);mb[2]=!!(e.buttons&2);}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'){touchMove(e);return;}pos(e);syncBtn(e);});
 window.addEventListener('pointermove',syncBtn);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')touchOn=true;else if(e.pointerType==='mouse'&&!TOUCH_PRIMARY)touchOn=false;
+  if(e.pointerType==='touch'){audio();cv.focus();if(touchDown(e))return;}
   pos(e);audio();cv.focus();try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(demo){exitDemo();return;}
+  if(touchOn&&(state==='menu'||state==='loadout')&&inRect(mx,my,BACKB)){if(state==='loadout'){camp=null;setState('menu');}else startDemo();return;}
   if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);return;}
   if(state==='loadout'){
     const prep=!!(camp&&camp.prep);
@@ -1223,7 +1231,8 @@ cv.addEventListener('pointerdown',e=>{
   if(e.button>=0&&e.button<=2)mb[e.button]=true;
   syncBtn(e);
 });
-window.addEventListener('pointerup',e=>{if(e.button>=0&&e.button<=2)mb[e.button]=false;syncBtn(e);});
+window.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){touchUp(e);return;}if(e.button>=0&&e.button<=2)mb[e.button]=false;syncBtn(e);});
+window.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')touchUp(e);});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)||(e.ctrlKey&&k!=='control'))e.preventDefault();
@@ -1254,6 +1263,78 @@ for(const ev of ['pointerdown','pointerup','mousedown','mouseup','auxclick']){
   },{capture:true,passive:false});
 }
 
+/* ---------- touch controls: phones and tablets only ----------
+   Shown only when the device's main pointer is a finger (or after the first touch). Mouse and keyboard play never sees any of this. */
+let touchOn=false;
+const TOUCH_PRIMARY=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}})();
+touchOn=TOUCH_PRIMARY;
+const tmove={x:0,y:0},tfire=[false,false,false],tpts={};
+let taim=null;
+const TB={dash:{x:80,y:350,r:36},tac:{x:895,y:405,r:38},hvy:{x:800,y:335,r:38},pause:{x:920,y:76,r:22}};
+const QUITB={x:W/2-130,y:410,w:260,h:54},BACKB={x:14,y:12,w:96,h:34};
+const tcInPlay=()=>touchOn&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='dead');
+function tpos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
+const thit=(x,y,b,pad)=>Math.hypot(x-b.x,y-b.y)<=b.r+(pad||0);
+function touchDown(e){
+  const [x,y]=tpos(e);
+  mx=x;my=y;
+  if(state==='paused'){if(inRect(x,y,QUITB)){camp=null;setState('loadout');}else setState(prevState);return true;}
+  if(!tcInPlay())return false;
+  let role;
+  if(thit(x,y,TB.pause,10)){prevState=state;setState('paused');return true;}
+  else if(thit(x,y,TB.dash,8)){role='dash';triggerDash();}
+  else if(thit(x,y,TB.tac,8)){role='tac';tfire[1]=true;}
+  else if(thit(x,y,TB.hvy,8)){role='hvy';tfire[2]=true;}
+  else if(x<W/2){if(Object.values(tpts).some(p=>p.role==='move'))return true;role='move';}
+  else{if(Object.values(tpts).some(p=>p.role==='aim'))return true;role='aim';}
+  tpts[e.pointerId]={role,ox:x,oy:y,x,y};
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  touchCalc();return true;
+}
+function touchMove(e){const p=tpts[e.pointerId];if(!p)return;const q=tpos(e);p.x=q[0];p.y=q[1];touchCalc();}
+function touchUp(e){
+  const p=tpts[e.pointerId];if(!p)return;delete tpts[e.pointerId];
+  if(p.role==='tac')tfire[1]=false;if(p.role==='hvy')tfire[2]=false;
+  touchCalc();
+}
+function touchReset(){for(const k in tpts)delete tpts[k];tfire[0]=tfire[1]=tfire[2]=false;tmove.x=tmove.y=0;taim=null;}
+const MOVE_R=60,AIM_R=70,AIM_FIRE=46;
+function touchCalc(){
+  tmove.x=tmove.y=0;tfire[0]=false;taim=null;
+  for(const k in tpts){const p=tpts[k],dx=p.x-p.ox,dy=p.y-p.oy,d=Math.hypot(dx,dy);
+    if(p.role==='move'&&d>MOVE_R*.25){tmove.x=dx/d;tmove.y=dy/d;}
+    if(p.role==='aim'&&d>12){taim=Math.atan2(dy,dx);if(d>AIM_FIRE)tfire[0]=true;}}
+}
+/* called from playerUpdate: point the (virtual) cursor along the aim stick */
+function touchAim(){if(taim!==null&&player){mx=player.x+Math.cos(taim)*220;my=player.y+Math.sin(taim)*220;manual=false;}}
+function drawTouch(){
+  if(!touchOn||demo)return;
+  if(state==='menu'||state==='loadout'){
+    ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';rr(ctx,BACKB.x,BACKB.y,BACKB.w,BACKB.h,10);ctx.fill();ctx.restore();
+    outlined('< Back',BACKB.x+BACKB.w/2,BACKB.y+BACKB.h/2,16,'#fff4d6');return;
+  }
+  if(state==='paused'){
+    ctx.save();ctx.fillStyle='rgba(120,40,20,.85)';rr(ctx,QUITB.x,QUITB.y,QUITB.w,QUITB.h,14);ctx.fill();ctx.restore();
+    outlined('Quit to weapon select',QUITB.x+QUITB.w/2,QUITB.y+QUITB.h/2,18,'#fff4d6');return;
+  }
+  if(!tcInPlay()){if(Object.keys(tpts).length||tfire[1]||tfire[2])touchReset();return;}
+  const ps=Object.values(tpts),mv=ps.find(p=>p.role==='move'),am=ps.find(p=>p.role==='aim');
+  ctx.save();ctx.lineWidth=3;ctx.textAlign='center';
+  const ring=(x,y,r,a,dash)=>{ctx.globalAlpha=a;ctx.strokeStyle='#fff4d6';ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([]);};
+  const knob=(x,y,r)=>{ctx.globalAlpha=.6;ctx.fillStyle='#ffd45a';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();};
+  if(mv){ring(mv.ox,mv.oy,MOVE_R,.45);const dx=mv.x-mv.ox,dy=mv.y-mv.oy,d=Math.min(MOVE_R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);knob(mv.ox+Math.cos(a)*d,mv.oy+Math.sin(a)*d,24);}
+  else{ring(150,500,MOVE_R,.22);outlined('MOVE',150,500,14,'rgba(255,244,214,.45)');}
+  if(am){ring(am.ox,am.oy,AIM_R,.45);ring(am.ox,am.oy,AIM_FIRE,.35,[6,6]);const dx=am.x-am.ox,dy=am.y-am.oy,d=Math.min(AIM_R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);knob(am.ox+Math.cos(a)*d,am.oy+Math.sin(a)*d,24);}
+  else{ring(720,500,AIM_R,.22);ring(720,500,AIM_FIRE,.16,[6,6]);outlined('AIM + FIRE',720,500,14,'rgba(255,244,214,.45)');}
+  const btn=(b,label,sub,on)=>{ctx.globalAlpha=on?.85:.5;ctx.fillStyle=on?'#ffd45a':'rgba(20,24,30,.75)';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.fill();ctx.strokeStyle='#fff4d6';ctx.stroke();ctx.globalAlpha=1;outlined(label,b.x,b.y-(sub?5:0),sub?11:14,on?'#1a1405':'#fff4d6');if(sub)outlined(sub,b.x,b.y+11,11,on?'#1a1405':'#d8c7a0');};
+  btn(TB.dash,'DASH','',dashCd===0&&false);
+  const slotOpen=i=>!camp||i<campSlotsOn(camp.lv);
+  if(slotOpen(1))btn(TB.tac,WEAPONS[slotW[1]].name.split(' ')[0],''+ammo[1],tfire[1]);
+  if(slotOpen(2))btn(TB.hvy,WEAPONS[slotW[2]].name.split(' ')[0],''+ammo[2],tfire[2]);
+  ctx.globalAlpha=.55;ctx.fillStyle='rgba(20,24,30,.75)';ctx.beginPath();ctx.arc(TB.pause.x,TB.pause.y,TB.pause.r,0,TAU);ctx.fill();ctx.strokeStyle='#fff4d6';ctx.stroke();
+  ctx.fillStyle='#fff4d6';ctx.fillRect(TB.pause.x-7,TB.pause.y-8,5,16);ctx.fillRect(TB.pause.x+2,TB.pause.y-8,5,16);
+  ctx.restore();
+}
 /* ---------- main loop ---------- */
 startDemo();
 let last=performance.now(),acc=0;
