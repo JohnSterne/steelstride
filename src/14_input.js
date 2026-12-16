@@ -42,6 +42,9 @@ cv.addEventListener('pointerdown',e=>{
   syncBtn(e);
 });
 window.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){if(!fsUp(e))touchUp(e);return;}if(e.button>=0&&e.button<=2)mb[e.button]=false;syncBtn(e);});
+/* touches that land in the bars beside the arena (outside the canvas) still drive the controls */
+window.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.target===cv)return;touchOn=true;audio();touchDown(e);});
+window.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&e.target!==cv)touchMove(e);});
 window.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')touchUp(e);});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();

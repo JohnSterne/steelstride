@@ -326,6 +326,7 @@ function campBanner(){
   return false;
 }
 function render(){
+  drawTouchLayer();
   ctx.clearRect(0,0,W,H);
   if(demo){
     drawWorld();

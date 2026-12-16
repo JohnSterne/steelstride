@@ -6,13 +6,20 @@ touchOn=TOUCH_PRIMARY;
 const tmove={x:0,y:0},tfire=[false,false,false],tpts={};
 let taim=null;
 const TB={dash:{x:80,y:350,r:36},tac:{x:895,y:405,r:38},hvy:{x:800,y:335,r:38},pause:{x:920,y:76,r:22}};
+/* The screen is usually wider than the 3:2 arena. vx0..vx1 is the whole screen in game units, so controls can sit in the empty bars beside the arena. */
+let vx0=0,vx1=W,tmid=W/2;
+function layoutTouch(){
+  const r=cv.getBoundingClientRect(),k=W/r.width;
+  vx0=-r.left*k;vx1=(innerWidth-r.left)*k;tmid=(vx0+vx1)/2;
+  TB.dash.x=vx0+85;TB.tac.x=vx1-70;TB.hvy.x=vx1-165;TB.pause.x=vx1-40;
+}
 const QUITB={x:W/2-130,y:410,w:260,h:54},BACKB={x:14,y:12,w:96,h:34};
 const tcInPlay=()=>touchOn&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='dead');
 function tpos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
 const thit=(x,y,b,pad)=>Math.hypot(x-b.x,y-b.y)<=b.r+(pad||0);
 function touchDown(e){
   const [x,y]=tpos(e);
-  mx=x;my=y;
+  layoutTouch();mx=x;my=y;
   if(fsDown(e,x,y))return true;
   if(state==='paused'){if(inRect(x,y,QUITB)){camp=null;setState('loadout');}else setState(prevState);return true;}
   if(!tcInPlay())return false;
@@ -21,9 +28,11 @@ function touchDown(e){
   else if(thit(x,y,TB.dash,8)){role='dash';triggerDash();}
   else if(thit(x,y,TB.tac,8)){role='tac';tfire[1]=true;}
   else if(thit(x,y,TB.hvy,8)){role='hvy';tfire[2]=true;}
-  else if(x<W/2){if(Object.values(tpts).some(p=>p.role==='move'))return true;role='move';}
+  else if(x<tmid){if(Object.values(tpts).some(p=>p.role==='move'))return true;role='move';}
   else{if(Object.values(tpts).some(p=>p.role==='aim'))return true;role='aim';}
-  tpts[e.pointerId]={role,ox:x,oy:y,x,y};
+  let ox=x,oy=y;
+  if(role==='move'||role==='aim'){const R=role==='aim'?AIM_R:MOVE_R;ox=Math.max(vx0+R+6,Math.min(vx1-R-6,x));oy=Math.max(R+6,Math.min(H-R-6,y));}
+  tpts[e.pointerId]={role,ox,oy,x,y};
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   touchCalc();return true;
 }
@@ -55,24 +64,40 @@ function drawTouch(){
     outlined('Quit to weapon select',QUITB.x+QUITB.w/2,QUITB.y+QUITB.h/2,18,'#fff4d6');return;
   }
   if(!tcInPlay()){if(Object.keys(tpts).length||tfire[1]||tfire[2])touchReset();return;}
-  const ps=Object.values(tpts),mv=ps.find(p=>p.role==='move'),am=ps.find(p=>p.role==='aim');
-  ctx.save();ctx.lineWidth=3;ctx.textAlign='center';
-  const ring=(x,y,r,a,dash)=>{ctx.globalAlpha=a;ctx.strokeStyle='#fff4d6';ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([]);};
-  const knob=(x,y,r)=>{ctx.globalAlpha=.6;ctx.fillStyle='#ffd45a';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();};
-  if(mv){ring(mv.ox,mv.oy,MOVE_R,.45);const dx=mv.x-mv.ox,dy=mv.y-mv.oy,d=Math.min(MOVE_R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);knob(mv.ox+Math.cos(a)*d,mv.oy+Math.sin(a)*d,24);}
-  else{ring(150,500,MOVE_R,.22);outlined('MOVE',150,500,14,'rgba(255,244,214,.45)');}
-  if(am){ring(am.ox,am.oy,AIM_R,.45);ring(am.ox,am.oy,AIM_FIRE,.35,[6,6]);const dx=am.x-am.ox,dy=am.y-am.oy,d=Math.min(AIM_R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);knob(am.ox+Math.cos(a)*d,am.oy+Math.sin(a)*d,24);}
-  else{ring(720,500,AIM_R,.22);ring(720,500,AIM_FIRE,.16,[6,6]);outlined('AIM + FIRE',720,500,14,'rgba(255,244,214,.45)');}
-  const btn=(b,label,sub,on)=>{ctx.globalAlpha=on?.85:.5;ctx.fillStyle=on?'#ffd45a':'rgba(20,24,30,.75)';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.fill();ctx.strokeStyle='#fff4d6';ctx.stroke();ctx.globalAlpha=1;outlined(label,b.x,b.y-(sub?5:0),sub?11:14,on?'#1a1405':'#fff4d6');if(sub)outlined(sub,b.x,b.y+11,11,on?'#1a1405':'#d8c7a0');};
-  btn(TB.dash,'DASH','',dashCd===0&&false);
+  /* nothing here: play controls are drawn on the full-screen layer by drawTouchLayer() */
+}
+/* full-screen layer so the controls can be drawn in the bars beside the arena */
+const tcv=document.createElement('canvas');tcv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:5';
+if(CSS.supports&&CSS.supports('height','100dvh'))tcv.style.height='100dvh';
+document.body.appendChild(tcv);const tg=tcv.getContext('2d');
+function otxt(t,x,y,size,fill){tg.font=`800 ${size}px "Trebuchet MS","Segoe UI",system-ui,sans-serif`;tg.textAlign='center';tg.textBaseline='middle';tg.lineWidth=Math.max(3,size/7);tg.strokeStyle='rgba(40,20,0,.85)';tg.lineJoin='round';tg.strokeText(t,x,y);tg.fillStyle=fill;tg.fillText(t,x,y);}
+function drawTouchLayer(){
+  if(!touchOn){if(tcv.style.display!=='none')tcv.style.display='none';return;}
+  if(tcv.style.display==='none')tcv.style.display='';
+  const dpr=Math.min(devicePixelRatio||1,2),cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);
+  if(tcv.width!==cw||tcv.height!==ch){tcv.width=cw;tcv.height=ch;}
+  tg.setTransform(1,0,0,1,0,0);tg.clearRect(0,0,tcv.width,tcv.height);
+  if(!tcInPlay())return;
+  layoutTouch();
+  const r=cv.getBoundingClientRect(),k=r.width/W;
+  tg.setTransform(dpr*k,0,0,dpr*k,dpr*r.left,dpr*r.top);
+  const g=tg,ps=Object.values(tpts),mv=ps.find(p=>p.role==='move'),am=ps.find(p=>p.role==='aim');
+  g.lineWidth=3;
+  const ring=(x,y,rad,a,dash)=>{g.globalAlpha=a;g.strokeStyle='#fff4d6';g.setLineDash(dash||[]);g.beginPath();g.arc(x,y,rad,0,TAU);g.stroke();g.setLineDash([]);};
+  const knob=(x,y,rad)=>{g.globalAlpha=.6;g.fillStyle='#ffd45a';g.beginPath();g.arc(x,y,rad,0,TAU);g.fill();};
+  const hx=Math.min(vx0+170,tmid-90),ax=Math.max(vx1-250,tmid+90);
+  if(mv){ring(mv.ox,mv.oy,MOVE_R,.5);const dx=mv.x-mv.ox,dy=mv.y-mv.oy,d=Math.min(MOVE_R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);knob(mv.ox+Math.cos(a)*d,mv.oy+Math.sin(a)*d,24);}
+  else{ring(hx,500,MOVE_R,.3);g.globalAlpha=1;otxt('MOVE',hx,500,14,'rgba(255,244,214,.55)');}
+  if(am){ring(am.ox,am.oy,AIM_R,.5);ring(am.ox,am.oy,AIM_FIRE,.4,[6,6]);const dx=am.x-am.ox,dy=am.y-am.oy,d=Math.min(AIM_R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);knob(am.ox+Math.cos(a)*d,am.oy+Math.sin(a)*d,24);}
+  else{ring(ax,500,AIM_R,.3);ring(ax,500,AIM_FIRE,.2,[6,6]);g.globalAlpha=1;otxt('AIM + FIRE',ax,500,14,'rgba(255,244,214,.55)');}
+  const btn=(b,label,sub,on)=>{g.globalAlpha=on?.9:.6;g.fillStyle=on?'#ffd45a':'rgba(20,24,30,.8)';g.beginPath();g.arc(b.x,b.y,b.r,0,TAU);g.fill();g.strokeStyle='#fff4d6';g.stroke();g.globalAlpha=1;otxt(label,b.x,b.y-(sub?6:0),sub?12:15,on?'#1a1405':'#fff4d6');if(sub)otxt(sub,b.x,b.y+12,12,on?'#1a1405':'#d8c7a0');};
+  btn(TB.dash,'DASH','',false);
   const slotOpen=i=>!camp||i<campSlotsOn(camp.lv);
   if(slotOpen(1))btn(TB.tac,WEAPONS[slotW[1]].name.split(' ')[0],''+ammo[1],tfire[1]);
   if(slotOpen(2))btn(TB.hvy,WEAPONS[slotW[2]].name.split(' ')[0],''+ammo[2],tfire[2]);
-  ctx.globalAlpha=.55;ctx.fillStyle='rgba(20,24,30,.75)';ctx.beginPath();ctx.arc(TB.pause.x,TB.pause.y,TB.pause.r,0,TAU);ctx.fill();ctx.strokeStyle='#fff4d6';ctx.stroke();
-  ctx.fillStyle='#fff4d6';ctx.fillRect(TB.pause.x-7,TB.pause.y-8,5,16);ctx.fillRect(TB.pause.x+2,TB.pause.y-8,5,16);
-  ctx.restore();
+  g.globalAlpha=.6;g.fillStyle='rgba(20,24,30,.8)';g.beginPath();g.arc(TB.pause.x,TB.pause.y,TB.pause.r,0,TAU);g.fill();g.strokeStyle='#fff4d6';g.stroke();
+  g.globalAlpha=1;g.fillStyle='#fff4d6';g.fillRect(TB.pause.x-7,TB.pause.y-8,5,16);g.fillRect(TB.pause.x+2,TB.pause.y-8,5,16);
 }
-
 /* phones: fit the game to the part of the screen that is actually visible (browser toolbars shrink it), and offer fullscreen */
 const wrapEl=document.getElementById('wrap');
 function fitTouch(){
