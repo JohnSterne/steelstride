@@ -49,11 +49,11 @@ const WEAPONS=[
  {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, desc:'Balanced fire rate and damage. Reliable all-rounder.'},
  {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#fff0b8',len:6,spread:.05,desc:'Very rapid fire with low damage per hit. Lots of ammo.'},
  {name:'Swarm Rockets',tier:1,mount:'shoulders',ammo:20,cd:48,use:1,kind:'rocket',dmg:9,blast:30,spd:5.6,desc:'A rocket from each shoulder. Straight flight, no homing. Blasts crack and break blocks.'},
- {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and slowly burns through blocks.'},
+ {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and melts through blocks in a second or two.'},
  {name:'Drop Mine',    tier:1,mount:'rear',ammo:20,cd:40,use:1,kind:'mine',dmg:40,blast:70,desc:'Dropped behind you. Blows up after a short delay and flattens every block around it.'},
- {name:'Seeker Missiles',tier:2,mount:'shoulders',ammo:5,cd:70,use:1,kind:'seeker',dmg:26,blast:46,desc:'Homing missiles that arc over walls. Strong, but only a few, and small-arms fire can shoot them down: 3 Chain Gun hits or 2 Autocannon or Beam Cannon hits.'},
+ {name:'Seeker Missiles',tier:2,mount:'shoulders',ammo:5,cd:70,use:1,kind:'seeker',dmg:26,blast:46,desc:'Missiles fly straight for 2 tiles, then lock on and home in, arcing over walls. Strong, but only a few, and small-arms fire can shoot them down: 3 Chain Gun hits or 2 Autocannon or Beam Cannon hits.'},
  {name:'Rail Lance',   tier:2,mount:'armR',ammo:10,cd:50,use:1,kind:'lob',charge:1,dmg:38,blast:40,desc:'Hold to charge: the longer you hold, the farther it lands. Arcs over walls and the shell can be shot down. Overcharge blows your right arm off.'},
- {name:'Plasma Cannon',tier:2,mount:'armR',ammo:5,cd:50,use:1,kind:'arcbolt',charge:1,dmg:32,spd:9,desc:'Hold to charge for more range. Straight energy bolt. Overcharge blows your right arm off.'}
+ {name:'Plasma Cannon',tier:2,mount:'armR',ammo:5,cd:50,use:1,kind:'arcbolt',charge:1,dmg:32,spd:9,desc:'Hold to charge for more range. Straight energy bolt that phases straight through walls up to 3 tiles thick at full speed and splinters into 3 shards when it comes out the far side. Overcharge blows your right arm off.'}
 ];
 const SAFE=60,OVER=92;
 const OFS={armL:[32,-11],armR:[32,11],shL:[14,-19],shR:[14,19],rear:[-20,0]};
@@ -78,7 +78,7 @@ let grid=[],pStart={x:2*T,y:12*T},eSpots=[],mechs=[],projs=[],mines=[],expl=[],p
 let mx=W*.75,my=H*.5,manual=false;const mb=[false,false,false];
 const keys={};
 let sel=[1,3,6],slotW=[1,3,6],ammo=[0,0,0],cdT=[0,0,0],charge=[0,0,0];
-let hoverW=-1,dashCd=0,ghosts=[],rings=[];const lastTap={};const DASHK=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);const DASH_DIST=160,DASH_DUR=14,DASH_CD=150;
+let hoverW=-1,dashCd=0,ghosts=[],rings=[],zaps=[];const lastTap={};const DASHK=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);const DASH_DIST=160,DASH_DUR=14,DASH_CD=150;
 
 const tileAt=(x,y)=>{const c=Math.floor(x/T),r=Math.floor(y/T);return (c<0||r<0||c>=COLS||r>=ROWS)?3:grid[r][c];};
 const bulletSolid=(x,y)=>{const t=tileAt(x,y);return t===1||t===3;};
@@ -102,6 +102,12 @@ function resolve(t){
   t.x=clamp(t.x,T+r,W-T-r);t.y=clamp(t.y,T+r,H-T-r);
 }
 function moveMech(m,dx,dy){m.x+=dx;resolve(m);m.y+=dy;resolve(m);}
+function wallRuns(x1,y1,x2,y2){
+  const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/2);let runs=0,len=0,inside=false,border=false;
+  for(let i=1;i<n;i++){const t=i/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t,tt=tileAt(x,y);
+    if(tt===1||tt===3){if(tt===3)border=true;if(!inside){runs++;inside=true;}len+=d/n;}else inside=false;}
+  return {runs,len,border};
+}
 function lineClear(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/8);for(let i=1;i<n;i++){const t=i/n;if(bulletSolid(x1+(x2-x1)*t,y1+(y2-y1)*t))return false;}return true;}
 
 /* ---------- level build ---------- */
@@ -180,7 +186,7 @@ function makeMech(x,y,team){
 }
 function startRound(){
   let lay;do{lay=rand()*LAY.length|0;}while(lay===lastLay);lastLay=lay;loadLevel(lay,terrain===3?(rand()*3|0):terrain);
-  mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];dashCd=0;
+  mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;
   player=makeMech(pStart.x,pStart.y,0);mechs.push(player);
   slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
   manual=false;
@@ -251,7 +257,7 @@ function fireWeapon(m,w,chg){
   case 'mine':{const [x,y]=muz(m,'rear');mines.push({x,y,t:90,team,dmg:w.dmg*mul,r:w.blast,terr:40});tone(110,.12,'triangle',.07,60);break;}
   case 'seeker':{
     m.side^=1;const k=m.side?'shL':'shR',[x,y]=muz(m,k);
-    spawn({type:'seeker',x,y,a:m.tor+(m.side?-.6:.6),spd:4.2,dmg:w.dmg*mul,blast:w.blast,team,life:320,z:0,hp:5,maxhp:5,hit:0});m.fl[k]=6;
+    spawn({type:'seeker',x,y,a:m.tor,sx:x,sy:y,spd:4.2,dmg:w.dmg*mul,blast:w.blast,team,life:320,z:0,hp:5,maxhp:5,hit:0});m.fl[k]=6;
     tone(500,.25,'sawtooth',.04,220);break;}
   case 'lob':{
     const [x,y]=muz(m,'armR'),d=lerp(130,560,clamp((chg-8)/(SAFE-8),0,1));
@@ -278,8 +284,8 @@ function stepProj(b){
   }
   if(b.type==='seeker'){
     const tg=nearestFoe(b.x,b.y,b.team);
-    if(b.age>12&&tg)b.a=turn(b.a,Math.atan2(tg.y-b.y,tg.x-b.x),.07);
-    const sp=b.age<12?b.spd*.6:b.spd;b.x+=Math.cos(b.a)*sp;b.y+=Math.sin(b.a)*sp;
+    if(Math.hypot(b.x-b.sx,b.y-b.sy)>=80&&tg)b.a=turn(b.a,Math.atan2(tg.y-b.y,tg.x-b.x),.07);
+    const sp=b.spd;b.x+=Math.cos(b.a)*sp;b.y+=Math.sin(b.a)*sp;
     b.z=14+10*Math.sin(b.age/8);b.life--;if(b.hit>0)b.hit--;
     if(b.age%2===0)parts.push({x:b.x,y:b.y-b.z,vx:0,vy:0,l:12,c:'rgba(220,220,220,.8)'});
     if(b.x<T||b.y<T||b.x>W-T||b.y>H-T){b.x=clamp(b.x,T,W-T);b.y=clamp(b.y,T,H-T);}
@@ -288,7 +294,7 @@ function stepProj(b){
     return;
   }
   if(b.type==='flame'){
-    b.x+=b.vx;b.y+=b.vy;b.life--;if(b.life<=0||bulletSolid(b.x,b.y)){b.dead=true;if(b.life>0)damageBlock(Math.floor(b.x/T),Math.floor(b.y/T),.5);return;}
+    b.x+=b.vx;b.y+=b.vy;b.life--;if(b.life<=0||bulletSolid(b.x,b.y)){b.dead=true;if(b.life>0){const fc=Math.floor(b.x/T),fr=Math.floor(b.y/T);damageBlock(fc,fr,6);damageBlock(fc+1,fr,1.5);damageBlock(fc-1,fr,1.5);damageBlock(fc,fr+1,1.5);damageBlock(fc,fr-1,1.5);spark(b.x,b.y,3,['#ff8a2a','#ffd45a','#ff5a1a'],2);}return;}
     for(const m of mechs){if(!m.alive||m.team===b.team||b.hit.has(m))continue;if(Math.hypot(m.x-b.x,m.y-b.y)<m.r+7){b.hit.add(m);hurt(m,b.dmg);spark(b.x,b.y,2,['#ff8a2a','#ffd45a'],1.5);}}
     return;
   }
@@ -296,7 +302,13 @@ function stepProj(b){
   for(let i=0;i<n&&!b.dead;i++){
     const ox=b.x,oy=b.y;b.x+=b.vx/n;b.y+=b.vy/n;
     if(b.range!==undefined){b.trav+=sp/n;if(b.trav>=b.range){b.dead=true;spark(b.x,b.y,6,['#7fe9ff','#fff'],2);break;}}
-    if(bulletSolid(b.x,b.y)){b.dead=true;if(b.blast>0)blast(ox,oy,b.blast,b.dmg,b.team,b.terr);else{spark(ox,oy,4,[b.col||'#ddd','#fff'],1.6);}break;}
+    const phasing=b.big&&b.range!==undefined&&!b.shard,solidNow=bulletSolid(b.x,b.y);
+    if(phasing&&solidNow){
+      if(tileAt(b.x,b.y)===3||(b.pd||0)>T*3+4){b.dead=true;spark(ox,oy,6,['#7fe9ff','#fff'],2);break;}
+      if(!b.ph){b.ph=1;b.ex=ox;b.ey=oy;b.pd=0;spark(ox,oy,10,['#7fe9ff','#fff'],3);tone(620,.08,'sawtooth',.04,100);}
+      b.pd+=sp/n;if(b.age%2===0&&i===0)parts.push({x:b.x,y:b.y,vx:(Math.random()-.5)*2,vy:(Math.random()-.5)*2,l:10,c:'rgba(160,240,255,.9)'});
+    }else if(phasing&&b.ph){b.ph=0;emerge(b,sp);b.dead=true;break;}
+    else if(solidNow){b.dead=true;if(b.blast>0)blast(ox,oy,b.blast,b.dmg,b.team,b.terr);else{spark(ox,oy,4,[b.col||'#ddd','#fff'],1.6);}break;}
     for(const m of mechs){
       if(!m.alive||m.team===b.team)continue;
       if(Math.hypot(m.x-b.x,m.y-b.y)<m.r+3){
@@ -319,6 +331,19 @@ function stepProj(b){
   if(!b.dead&&b.type!=='flame'){b.life--;if(b.life<=0)b.dead=true;}
 }
 
+function emerge(b,sp){
+  const ux=b.vx/sp,uy=b.vy/sp,x=b.x,y=b.y,ox=b.ex,oy=b.ey;
+  const rest=Math.max(130,b.range-b.trav),base=Math.atan2(uy,ux);
+  for(const off of [-.42,0,.42]){
+    const a=base+off;
+    spawn({type:'bolt',x,y,vx:Math.cos(a)*9,vy:Math.sin(a)*9,dmg:b.dmg*.5,team:b.team,col:'#9ff4ff',len:12,life:120,range:rest,trav:0,blast:0,shard:1});
+  }
+  const pts=[[ox,oy]],L=Math.hypot(x-ox,y-oy),n=Math.max(4,Math.round(L/10));
+  for(let i=1;i<n;i++){const f=i/n,j=(Math.random()-.5)*16;pts.push([ox+(x-ox)*f-uy*j,oy+(y-oy)*f+ux*j]);}
+  pts.push([x,y]);zaps.push({pts,t:0,max:14});
+  spark(x,y,14,['#7fe9ff','#fff','#c8fbff'],4);rings.push({x,y,t:0,max:12,r:22,a:.6});
+  tone(900,.12,'sawtooth',.05,120);boom(.06,.2);
+}
 /* ---------- AI ---------- */
 function findThreat(e){
   let best=null,bt=1e9;
@@ -374,7 +399,7 @@ function aiMech(e){
       case 'mine':fire=d<150&&rand()<.03;break;
       case 'seeker':fire=Math.abs(angDiff(e.tor,a))<.5&&d>140;break;
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
-      case 'arcbolt':fire=los&&aligned&&d<620;chg=8+clamp((d-150)/470,0,1)*(SAFE-8);break;
+      case 'arcbolt':{const wr=los?null:wallRuns(e.x,e.y,P.x,P.y),oneWall=wr&&wr.runs===1&&!wr.border&&wr.len<=T*1.45;fire=(los||oneWall)&&aligned&&d<560;}chg=8+clamp((d+60-150)/470,0,1)*(SAFE-8);break;
     }
     if(fire){fireWeapon(e,w,chg);e.cdE[i]=Math.round(w.cd*1.7)+(rand()*10|0);}
     else e.cdE[i]=0;
@@ -451,7 +476,7 @@ function updateWorld(){
 }
 function fxUpdate(){
   for(const g of ghosts)g.life--;ghosts=ghosts.filter(g=>g.life>0);
-  for(const r of rings)r.t++;rings=rings.filter(r=>r.t<r.max);
+  for(const r of rings)r.t++;rings=rings.filter(r=>r.t<r.max);for(const z of zaps)z.t++;zaps=zaps.filter(z=>z.t<z.max);
   for(const e of expl)e.t++;expl=expl.filter(e=>e.t<e.max);
   for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.93;p.vy*=.93;p.l--;}parts=parts.filter(p=>p.l>0);
 }
@@ -536,6 +561,7 @@ function drawWorld(){
     for(let i=0;i<7;i++){const off=(rand()-.5)*34,len=26+rand()*40,sx=player.x-d.dy*off-d.dx*(10+rand()*10),sy=player.y+d.dx*off-d.dy*(10+rand()*10);
       ctx.strokeStyle=`rgba(255,255,255,${.25+rand()*.4})`;ctx.lineWidth=1.5+rand()*1.5;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-d.dx*len,sy-d.dy*len);ctx.stroke();}
   }
+  for(const z of zaps){const p=z.t/z.max;ctx.lineJoin='round';ctx.lineCap='round';for(const [w,c] of [[7,`rgba(127,233,255,${.35*(1-p)})`],[2.5,`rgba(255,255,255,${.95*(1-p)})`]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();z.pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();}}
   for(const r of rings){const p=r.t/r.max;ctx.strokeStyle=`rgba(255,255,255,${r.a*(1-p)})`;ctx.lineWidth=3*(1-p)+1;ctx.beginPath();ctx.ellipse(r.x,r.y,r.r*(.4+p),r.r*(.4+p)*.7,0,0,TAU);ctx.stroke();}
   for(const m of mechs)if(m.alive)drawMech(m);
   for(const b of projs)drawProj(b);
