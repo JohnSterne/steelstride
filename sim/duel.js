@@ -11,7 +11,8 @@ Object.defineProperty(globalThis,'navigator',{value:{getGamepads:()=>[null]},con
 global.window={devicePixelRatio:1,addEventListener:noop};global.performance={now:()=>0};global.requestAnimationFrame=noop;
 const ctxStub=new Proxy({}, {get:(t,k)=>k==='createRadialGradient'?()=>({addColorStop:noop}):k==='measureText'?()=>({width:40}):noop,set:()=>true});
 const cvs={width:0,height:0,getContext:()=>ctxStub,addEventListener:noop,getBoundingClientRect:()=>({left:0,top:0,width:960,height:640}),focus:noop,setPointerCapture:noop};
-global.document={getElementById:()=>cvs,createElement:()=>cvs};
+cvs.style={};global.matchMedia=()=>({matches:false});global.CSS={supports:()=>false};global.innerWidth=960;global.innerHeight=640;global.addEventListener=noop;
+global.document={getElementById:()=>cvs,createElement:()=>cvs,body:{appendChild:noop},documentElement:{}};
 globalThis.seed=1;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 js=js.replace('/*TESTHOOK*/',`
 mkBrain('retreat',{retreat:true});
