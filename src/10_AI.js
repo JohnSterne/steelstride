@@ -164,13 +164,25 @@ function aiMech(e){
   }
   e.legA=turn(e.legA,want,.1);
   const f=Math.max(0,Math.cos(angDiff(e.legA,want))),ox=e.x,oy=e.y;
-  if(e.dash)dashStep(e);else moveMech(e,Math.cos(e.legA)*1.5*f,Math.sin(e.legA)*1.5*f);
+  if(e.dash)dashStep(e);else if(!e.pHold)moveMech(e,Math.cos(e.legA)*1.5*f,Math.sin(e.legA)*1.5*f);
   const mv=Math.hypot(e.x-ox,e.y-oy);e.phase+=mv*.22;
   if(mv<.3){if(++e.stuck>20){e.strafe=-e.strafe;e.stuck=0;e.t=50;}}else e.stuck=0;
   const los=lineClear(e.x,e.y,P.x,P.y),aligned=!engage&&Math.abs(angDiff(e.tor,a))<.1;
   e.nl=los?0:(e.nl|0)+1;
   const brk=B.breakAfter!==null&&e.nl>=B.breakAfter,wb=brk?wallAhead(e):{t:0,d:0,near:false};
   const V=B.volley;let volley=false;
+  /* Plasma: bots hold a full charge (SAFE ticks, like a player) and only shoot it through a single wall they cannot see past. Charge builds during the cooldown, so a bot behind cover keeps up a steady barrage. */
+  let pcond=false,pla=a;e.pHold=false;const pi=e.slots.findIndex(k=>WEAPONS[k].kind==='arcbolt');
+  if(pi>=0){
+    if(e.lpT===P){e.pvx=(e.pvx||0)*.8+(P.x-e.lpx)*.2;e.pvy=(e.pvy||0)*.8+(P.y-e.lpy)*.2;}else{e.pvx=0;e.pvy=0;}
+    e.lpT=P;e.lpx=P.x;e.lpy=P.y;
+    const wr=los?null:wallRuns(e.x,e.y,P.x,P.y),ok=!!wr&&wr.runs===1&&!wr.border&&wr.len<=T*2.9&&d<900&&e.am[pi]>0;
+    if(ok){let tx=P.x,ty=P.y;for(let n=0;n<3;n++){const t=Math.hypot(tx-e.x,ty-e.y)/WEAPONS[e.slots[pi]].spd;tx=P.x+e.pvx*t;ty=P.y+e.pvy*t;}
+      pla=Math.atan2(ty-e.y,tx-e.x);e.tor=turn(e.tor,pla,.1);}
+    pcond=ok&&Math.abs(angDiff(e.tor,pla))<.05;
+    e.pc=ok?Math.min(SAFE,(e.pc|0)+1):Math.max(0,(e.pc|0)-1);
+    e.hT=ok?(e.hT|0)+1:0;e.pHold=ok&&e.hT<240&&!thr;
+  }
   const trySlot=(i,early)=>{
     if(engage&&i===0){
       if(early)return;
@@ -186,9 +198,9 @@ function aiMech(e){
       case 'mine':fire=V?(los&&d<260&&rand()<.1):(d<190&&rand()<.04);break;
       case 'seeker':fire=Math.abs(angDiff(e.tor,a))<.5&&d>(V?100:140);break;
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
-      case 'arcbolt':{const wr=los?null:wallRuns(e.x,e.y,P.x,P.y),oneWall=wr&&wr.runs===1&&!wr.border&&wr.len<=T*1.45;fire=(los||oneWall)&&aligned&&d<560;}chg=SAFE;break;
+      case 'arcbolt':fire=pcond&&e.pc>=SAFE;chg=SAFE;break;
     }
-    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
+    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
     else if(!early)e.cdE[i]=0;
   };
   for(let i=0;i<3;i++){if(--e.cdE[i]>0)continue;trySlot(i,false);}
