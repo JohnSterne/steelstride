@@ -17,3 +17,14 @@ Source lives in `src/` as ordered modules sharing one scope (no imports). `index
     node sim/duel.js 500 Sniper,Sapper,Ghost,Charger   # headless AI duels vs the frozen classic brain
 
 Edit `src/*.js`, run `node build.js`, commit both `src/` and `index.html`. See `docs/ai-sim-results.md` for the AI tuning data.
+
+
+## Single Player campaign
+
+Pick **Single Player** on the mode screen: 20 levels using the same eight layouts as the Tanks game. Enemies are the Versus bots (same AI, armour, random loadouts and personalities) with one change: their weapon strength climbs in a straight line from 30% at level 1 to 100% at level 20. Levels 1-3 only use the Classic AI. Each level has one enemy; every 5th level is a squad of 3 weaker enemies (60% strength) that start together. Level 1 gives you the main gun only, level 2 adds the tactical, level 3 on gives all three (enemies too). You start with Autocannon, Swarm Rockets and Seeker Missiles and unlock more by level. 3 lives (+1 after levels 5, 10 and 15); losing a life returns you to weapon select to retry. Each kill repairs 30 armour. Furthest level reached is saved in the browser.
+
+Campaign simulator (a bot plays your mech; `node build.js` first):
+
+    node sim/campaign.js levels 40 1 /tmp/a.json     # 40 attempts at every level, in isolation
+    node sim/campaign.js runs 40 1 /tmp/r.json       # 40 full 20-level runs with lives and unlocks
+    node sim/campaign_report.js /tmp/a.json          # merge files, print stats
