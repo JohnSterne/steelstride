@@ -31,7 +31,7 @@ function blast(x,y,r,dmg,team,terr){
   for(const mn of mines)if(mn.fuse<0&&Math.hypot(mn.x-x,mn.y-y)<r*.9)mn.fuse=8+(rand()*8|0);
   for(const m of mechs){if(!m.alive||m.team===team)continue;const d=Math.hypot(m.x-x,m.y-y),R=r+m.r*.6;if(d<R)hurt(m,dmg*(1-.5*clamp(d/R,0,1)));}
 }
-function fireWeapon(m,w,chg){
+function fireWeapon(m,w,chg,ang){
   const mul=m.dmgMul,team=m.team;
   switch(w.kind){
   case 'bolt':{
@@ -43,9 +43,16 @@ function fireWeapon(m,w,chg){
     tone(300,.18,'sawtooth',.035,120);break;}
   case 'flame':{
     m.side^=1;const k=m.side?'shL':'shR',[x,y]=muz(m,k),a=m.tor+(rand()-.5)*.32;
-    spawn({type:'flame',x,y,vx:Math.cos(a)*6,vy:Math.sin(a)*6,dmg:w.dmg*mul,team,life:19,hit:new Set()});m.fl[k]=3;
+    spawn({type:'flame',x,y,vx:Math.cos(a)*6,vy:Math.sin(a)*6,dmg:w.dmg*mul,team,life:27,hit:new Set()});m.fl[k]=3;
     if(frame%6===0)tone(90+rand()*40,.08,'sawtooth',.03);break;}
-  case 'mine':{const [x,y]=muz(m,'rear');mines.push({x,y,age:0,arm:20,team,dmg:w.dmg*mul,r:w.blast,terr:40,fuse:-1});tone(110,.12,'triangle',.07,60);break;}
+  case 'mine':{
+    const [x,y]=muz(m,'armR'),a=ang!==undefined?ang:m.tor,d=clamp(chg>0?chg:220,70,420);
+    let tx=clamp(m.x+Math.cos(a)*d,T+8,W-T-8),ty=clamp(m.y+Math.sin(a)*d,T+8,H-T-8);
+    for(let k=0;k<40&&tileAt(tx,ty)!==0;k++){tx-=Math.cos(a)*10;ty-=Math.sin(a)*10;}
+    if(tileAt(tx,ty)!==0){tx=m.x;ty=m.y;}
+    const dist=Math.hypot(tx-x,ty-y);
+    spawn({type:'lob',mine:1,sx:x,sy:y,tx,ty,x,y,z:0,ft:Math.max(20,dist/7|0),dmg:w.dmg*mul,blast:w.blast,team,hp:99,maxhp:99,hit:0});
+    tone(160,.14,'triangle',.07,70);break;}
   case 'seeker':{
     m.side^=1;const k=m.side?'shL':'shR',[x,y]=muz(m,k);
     spawn({type:'seeker',x,y,a:m.tor,sx:x,sy:y,spd:4.2,dmg:w.dmg*mul,blast:w.blast,team,life:320,z:0,hp:5,maxhp:5,hit:0});m.fl[k]=6;
@@ -71,7 +78,7 @@ function stepProj(b){
   b.age++;
   if(b.type==='lob'){
     if(b.hit>0)b.hit--;const p=b.age/b.ft;b.x=lerp(b.sx,b.tx,Math.min(p,1));b.y=lerp(b.sy,b.ty,Math.min(p,1));b.z=Math.sin(Math.PI*Math.min(p,1))*64;
-    if(p>=1){b.dead=true;blast(b.tx,b.ty,b.blast,b.dmg,b.team);}return;
+    if(p>=1){b.dead=true;if(b.mine){mines.push({x:b.tx,y:b.ty,age:0,arm:20,team:b.team,dmg:b.dmg,r:b.blast,terr:40,fuse:-1});spark(b.tx,b.ty,6,['rgba(200,190,170,.7)','rgba(150,150,140,.6)'],1.6);tone(130,.08,'triangle',.05,60);}else blast(b.tx,b.ty,b.blast,b.dmg,b.team);}return;
   }
   if(b.type==='seeker'){
     const tg=nearestFoe(b.x,b.y,b.team);
@@ -109,7 +116,7 @@ function stepProj(b){
     }
     if(!b.dead&&b.small){
       for(const k of projs){
-        if((k.type!=='seeker'&&k.type!=='lob')||k.dead||k.team===b.team)continue;
+        if((k.type!=='seeker'&&k.type!=='lob')||k.mine||k.dead||k.team===b.team)continue;
         if(Math.hypot(k.x-b.x,(k.y-k.z)-b.y)<14){
           b.dead=true;k.hp-=(b.sa||b.dmg);k.hit=4;spark(k.x,k.y-k.z,4,['#fff','#ffd45a'],2);tone(520,.04,'square',.025,260);
           if(k.hp<=0){k.dead=true;expl.push({x:k.x,y:k.y-k.z,t:0,max:18,r:26});spark(k.x,k.y-k.z,14,['#ffb84a','#ddd','#555'],3);boom(.1,.25);}

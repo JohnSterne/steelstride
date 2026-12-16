@@ -6,7 +6,7 @@ function findThreat(e){
     if(k.type==='seeker'){
       const vx=Math.cos(k.a)*k.spd,vy=Math.sin(k.a)*k.spd,px=e.x-k.x,py=e.y-(k.y-k.z),d=Math.hypot(px,py);
       if(d<480&&px*vx+py*vy>0&&d/k.spd<bt){bt=d/k.spd;best=k;}
-    }else if(k.type==='lob'){
+    }else if(k.type==='lob'&&!k.mine){
       if(Math.hypot(k.tx-e.x,k.ty-e.y)<110){const eta=k.ft-k.age;if(eta>4&&eta<bt){bt=eta;best=k;}}
     }
   }
@@ -74,7 +74,7 @@ function dodgeAngle(e){
   for(const k of projs){
     if(k.dead||k.team===e.team)continue;
     if(k.type==='lob'){
-      if(Math.hypot(k.tx-e.x,k.ty-e.y)<95&&k.ft-k.age>6){const a=Math.atan2(e.y-k.ty,e.x-k.tx);for(const o of [0,.6,-.6]){if(dashPathOk(e,a+o,150))return a+o;}}
+      if(!k.mine&&Math.hypot(k.tx-e.x,k.ty-e.y)<95&&k.ft-k.age>6){const a=Math.atan2(e.y-k.ty,e.x-k.tx);for(const o of [0,.6,-.6]){if(dashPathOk(e,a+o,150))return a+o;}}
     }else if((k.type==='bolt'&&k.dmg>=10)||k.type==='rocket'){
       const px=e.x-k.x,py=e.y-k.y,v2=k.vx*k.vx+k.vy*k.vy,t=(px*k.vx+py*k.vy)/v2;
       if(t<=1||t>22)continue;
@@ -127,7 +127,9 @@ function aiMech(e){
   if(engage){pdA=leadAngle(e,thr,bw.spd);e.tor=turn(e.tor,pdA,.1);}
   else e.tor=turn(e.tor,a+e.aimErr,.032);
   if(e.t<=0){e.t=60+rand()*90|0;e.strafe=rand()<.5?1:-1;e.aimErr=(rand()-.5)*.14;}
-  const fi=e.slots.indexOf(4),flamer=B.dashFlame&&fi>=0&&(!lim||e.am[fi]>0),near=flamer?70:B.near;
+  /* Flame: a bot holds its flame back until the heavy weapon is spent, the round is late (20 s), or an enemy is rushing it. */
+  e.rt=(e.rt|0)+1;if(e.cpT===P&&e.cpD!==undefined)e.cs=(e.cs||0)*.9+(e.cpD-d)*.1;else e.cs=0;e.cpT=P;e.cpD=d;
+  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&(e.am[2]<=0||e.rt>1200||(d<320&&e.cs>1)),near=flamer?70:B.near;
   let want=d>B.far?a:d<near?a+Math.PI:a+e.strafe*Math.PI/2;
   if(thr&&thr.type==='lob'&&Math.hypot(thr.tx-e.x,thr.ty-e.y)<80)want=Math.atan2(e.y-thr.ty,e.x-thr.tx);
   if(seekerAlert(e)){
@@ -148,7 +150,7 @@ function aiMech(e){
     if(!e.mp&&!(e.mineCd>0)&&own<6&&(e.nl>30||d>B.mineD)){e.mp=pickMineSpot(e,P,B.mineBias);e.mpT=0;if(!e.mp)e.mineCd=120;}
     if(e.mp){
       const sx=e.mp.x-e.x,sy=e.mp.y-e.y,sd=Math.hypot(sx,sy);
-      if(sd<22){fireWeapon(e,WEAPONS[5],0);spend(mi);e.mp=null;e.mineCd=90;}
+      if(sd<340){fireWeapon(e,WEAPONS[5],Math.max(sd,70),Math.atan2(sy,sx));spend(mi);e.mp=null;e.mineCd=90;}
       else{want=Math.atan2(sy,sx);if(sd>190&&lineClear(e.x,e.y,e.mp.x,e.mp.y)&&dashPathOk(e,want,150))botDash(e,want);}
     }
   }else e.mp=null;
@@ -159,7 +161,7 @@ function aiMech(e){
     if(e.hpLog[0]-e.hp>=8&&lineClear(e.x,e.y,P.x,P.y)){const ca=coverAngle(e,P);if(ca!==null)botDash(e,ca);}
   }
   if(B.dashEngage&&!e.dash&&!(e.dashCd>0)&&!e.wary&&!thr&&d>B.far+140&&lineClear(e.x,e.y,P.x,P.y)&&dashPathOk(e,a,150))botDash(e,a);
-  if(flamer&&!e.dash&&!(e.dashCd>0)&&!thr&&lineClear(e.x,e.y,P.x,P.y)&&d>185&&d<300&&Math.abs(angDiff(e.tor,a))<.35){
+  if(flamer&&!e.dash&&!(e.dashCd>0)&&!thr&&lineClear(e.x,e.y,P.x,P.y)&&d>200&&d<470&&Math.abs(angDiff(e.tor,a))<.35){
     botDash(e,a);
   }
   e.legA=turn(e.legA,want,.1);
@@ -170,7 +172,7 @@ function aiMech(e){
   const los=lineClear(e.x,e.y,P.x,P.y),aligned=!engage&&Math.abs(angDiff(e.tor,a))<.1;
   e.nl=los?0:(e.nl|0)+1;
   const brk=B.breakAfter!==null&&e.nl>=B.breakAfter,wb=brk?wallAhead(e):{t:0,d:0,near:false};
-  const V=B.volley;let volley=false;
+  const closeFlame=flamer&&los&&d<210,V=B.volley||closeFlame;let volley=false;
   /* Plasma: bots hold a full charge (SAFE ticks, like a player) and only shoot it through a single wall they cannot see past. Charge builds during the cooldown, so a bot behind cover keeps up a steady barrage. */
   let pcond=false,pla=a;e.pHold=false;const pi=e.slots.findIndex(k=>WEAPONS[k].kind==='arcbolt');
   if(pi>=0){
@@ -194,8 +196,8 @@ function aiMech(e){
     switch(w.kind){
       case 'bolt':fire=los&&aligned&&d<520;break;
       case 'rocket':fire=(los&&aligned&&d>(V?90:180))||(!los&&aligned&&wb.t===1&&wb.d>95&&wb.d<340);break;
-      case 'flame':fire=(los&&aligned&&d<125)||(!los&&aligned&&wb.t===1&&wb.d<105);break;
-      case 'mine':fire=V?(los&&d<260&&rand()<.1):(d<190&&rand()<.04);break;
+      case 'flame':fire=(los&&aligned&&d<170)||(!los&&aligned&&wb.t===1&&wb.d<145);break;
+      case 'mine':fire=V?(los&&d<260&&rand()<.1):(d<190&&rand()<.04);chg=clamp(d-30,70,420);break;
       case 'seeker':fire=Math.abs(angDiff(e.tor,a))<.5&&d>(V?100:140);break;
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
       case 'arcbolt':fire=pcond&&e.pc>=SAFE;chg=SAFE;break;
@@ -205,6 +207,6 @@ function aiMech(e){
   };
   for(let i=0;i<3;i++){if(--e.cdE[i]>0)continue;trySlot(i,false);}
   /* volley: when one weapon fires, every other weapon that is nearly ready and in range fires with it */
-  if(V&&volley)for(let i=0;i<3;i++)if(e.cdE[i]>0&&e.cdE[i]<=B.volleyWin)trySlot(i,true);
+  if(V&&volley)for(let i=0;i<3;i++)if(e.cdE[i]>0&&e.cdE[i]<=(B.volley?B.volleyWin:120))trySlot(i,true);
 }
 
