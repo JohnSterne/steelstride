@@ -1,7 +1,7 @@
 /* ---------- player ---------- */
 function triggerDash(){
   if(state!=='play'||!player||!player.alive||player.dash||dashCd>0)return;
-  const ax=(keys.d?1:0)-(keys.a?1:0),ay=(keys.s?1:0)-(keys.w?1:0),l=Math.hypot(ax,ay);
+  const ax=(keys.d?1:0)-(keys.a?1:0)+tmove.x,ay=(keys.s?1:0)-(keys.w?1:0)+tmove.y,l=Math.hypot(ax,ay);
   const ux=l?ax/l:Math.cos(player.legA),uy=l?ay/l:Math.sin(player.legA);
   player.dash={dx:ux,dy:uy,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};
   player.legA=Math.atan2(uy,ux);dashCd=DASH_CD;
@@ -23,7 +23,7 @@ function dashStep(p){
     spark(p.x,p.y,blocked?12:8,['rgba(235,235,235,.8)','#ffd45a'],blocked?3:2);boom(.07,.14);
   }
 }
-function firing(i){return i===0?!!mb[0]:i===1?!!mb[2]:!!keys.shift;}
+function firing(i){return i===0?!!mb[0]||tfire[0]:i===1?!!mb[2]||tfire[1]:!!keys.shift||tfire[2];}
 function padTurn(){
   let t=(keys.arrowright?1:0)-(keys.arrowleft?1:0);
   try{const gps=navigator.getGamepads?navigator.getGamepads():[];
@@ -32,8 +32,8 @@ function padTurn(){
   return Math.max(-1,Math.min(1,t));
 }
 function playerUpdate(){
-  const p=player;
-  const ax=(keys.d?1:0)-(keys.a?1:0),ay=(keys.s?1:0)-(keys.w?1:0),l=Math.hypot(ax,ay);
+  const p=player;touchAim();
+  const ax=(keys.d?1:0)-(keys.a?1:0)+tmove.x,ay=(keys.s?1:0)-(keys.w?1:0)+tmove.y,l=Math.hypot(ax,ay);
   const ox=p.x,oy=p.y;
   if(p.dash){dashStep(p);}
   else if(l>0){const want=Math.atan2(ay,ax);p.legA=turn(p.legA,want,.12);const f=Math.max(0,Math.cos(angDiff(p.legA,want)));moveMech(p,Math.cos(p.legA)*1.8*f,Math.sin(p.legA)*1.8*f);}

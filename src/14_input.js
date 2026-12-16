@@ -13,13 +13,16 @@ function exitDemo(){
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];setState('menu');
 }
 /* Held buttons come from e.buttons: with one button already down, pressing or releasing the other fires only a pointermove, never a pointerdown/up */
-function syncBtn(e){if(e.buttons===undefined||state==='paused'||state==='win')return;mb[0]=!!(e.buttons&1);mb[1]=!!(e.buttons&4);mb[2]=!!(e.buttons&2);}
-cv.addEventListener('pointermove',e=>{pos(e);syncBtn(e);});
+function syncBtn(e){if(e.pointerType==='touch'||e.buttons===undefined||state==='paused'||state==='win')return;mb[0]=!!(e.buttons&1);mb[1]=!!(e.buttons&4);mb[2]=!!(e.buttons&2);}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'){touchMove(e);return;}pos(e);syncBtn(e);});
 window.addEventListener('pointermove',syncBtn);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')touchOn=true;else if(e.pointerType==='mouse'&&!TOUCH_PRIMARY)touchOn=false;
+  if(e.pointerType==='touch'){audio();cv.focus();if(touchDown(e))return;}
   pos(e);audio();cv.focus();try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(demo){exitDemo();return;}
+  if(touchOn&&(state==='menu'||state==='loadout')&&inRect(mx,my,BACKB)){if(state==='loadout'){camp=null;setState('menu');}else startDemo();return;}
   if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);return;}
   if(state==='loadout'){
     const prep=!!(camp&&camp.prep);
@@ -38,7 +41,8 @@ cv.addEventListener('pointerdown',e=>{
   if(e.button>=0&&e.button<=2)mb[e.button]=true;
   syncBtn(e);
 });
-window.addEventListener('pointerup',e=>{if(e.button>=0&&e.button<=2)mb[e.button]=false;syncBtn(e);});
+window.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){touchUp(e);return;}if(e.button>=0&&e.button<=2)mb[e.button]=false;syncBtn(e);});
+window.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')touchUp(e);});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)||(e.ctrlKey&&k!=='control'))e.preventDefault();

@@ -129,6 +129,7 @@ function banner(l1,l2,l3){
   if(l3)outlined(l3,W/2,H/2+58,20,'#d8c7a0');
 }
 function drawCursor(){
+  if(touchOn)return;
   ctx.save();ctx.translate(mx,my);
   for(const pass of [0,1]){ctx.strokeStyle=pass?'#fff':'rgba(30,10,0,.8)';ctx.lineWidth=pass?1.6:3.6;ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.moveTo(-15,0);ctx.lineTo(-5,0);ctx.moveTo(15,0);ctx.lineTo(5,0);ctx.moveTo(0,-15);ctx.lineTo(0,-5);ctx.moveTo(0,15);ctx.lineTo(0,5);ctx.stroke();}
   ctx.restore();
@@ -242,7 +243,8 @@ function drawLoadout(){
   const sp=mode==='sp',prep=!!(camp&&camp.prep);
   outlined(prep?(camp.failed?'Mech destroyed':'Level '+(camp.lv-1)+' cleared'):sp?'Campaign - choose your loadout':'Match setup - choose your loadout',W/2,52,34,'#fff4d6');
   outlined(prep?(camp.failed?'Lives left: '+camp.lives+'   -   adjust your loadout and retry level '+camp.lv:'Adjust your loadout for level '+camp.lv+(camp.bonus?'   -   bonus life awarded':'')):sp?'Pick one weapon from each row. Clear levels to unlock more weapons.':'Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,90,16,'#d8c7a0');
-  outlined('WASD walk  -  Space dash  -  mouse aims  -  Left / Right click and Shift fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc back',W/2,116,13,'#f3e6c4');
+  if(touchOn)outlined('Left thumb walks  -  right thumb aims, push far to fire  -  buttons for tactical, heavy and dash',W/2,116,13,'#f3e6c4');
+  else outlined('WASD walk  -  Space dash  -  mouse aims  -  Left / Right click and Shift fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc back',W/2,116,13,'#f3e6c4');
   for(let t=0;t<3;t++){
     const y=CELL.y0+t*(CELL.s+CELL.gy)+CELL.s/2;
     outlined(TIERS[t],CELL.x0-18,y-8,18,'#fff4d6','right');
@@ -305,7 +307,7 @@ function drawLoadout(){
   outlined(sum,320,545,15,'#f3e6c4');}
   const hb=inRect(mx,my,BTN);
   ctx.fillStyle=hb?'#ffd45a':'#e6b93f';rr(ctx,BTN.x,BTN.y,BTN.w,BTN.h,10);ctx.fill();
-  ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1a1405';ctx.fillText(sp?(prep?(camp.failed?'Retry level ':'Start level ')+camp.lv+' (Enter)':'Start campaign (Enter)'):seatCPU.slice(0,nP).every(v=>v)?'Watch match (Enter)':'Start match (Enter)',BTN.x+BTN.w/2,BTN.y+BTN.h/2);
+  ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1a1405';ctx.fillText(sp?(prep?(camp.failed?'Retry level ':'Start level ')+camp.lv+(touchOn?'':' (Enter)'):'Start campaign'+(touchOn?'':' (Enter)')):seatCPU.slice(0,nP).every(v=>v)?'Watch match'+(touchOn?'':' (Enter)'):'Start match'+(touchOn?'':' (Enter)'),BTN.x+BTN.w/2,BTN.y+BTN.h/2);
 }
 function wrapText(txt,x,y,maxW,lh,col){
   ctx.font='500 15px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=col;
@@ -332,11 +334,11 @@ function render(){
     ctx.fillStyle=g;ctx.fillRect(0,150,W,180);
     outlined('STEELSTRIDE',W/2,226,104,'#fff4d6');
     outlined('Mech arena',W/2,296,26,'#ffd45a');
-    outlined(Math.floor(frame/30)%2?'Click or press Enter to start':'',W/2,H-60,28,'#fff4d6');
+    outlined(Math.floor(frame/30)%2?(touchOn?'Tap to start':'Click or press Enter to start'):'',W/2,H-60,28,'#fff4d6');
     drawCursor();return;
   }
-  if(state==='menu'){drawMenu();drawCursor();return;}
-  if(state==='loadout'){drawLoadout();drawCursor();return;}
+  if(state==='menu'){drawMenu();drawTouch();drawCursor();return;}
+  if(state==='loadout'){drawLoadout();drawTouch();drawCursor();return;}
   drawWorld();drawHUD();
   if(camp&&campBanner()){}
   else if(state==='intro')banner('Round '+(round+1),hasHuman?('You vs '+(nP-1)+(nP>2?' mechs':' mech')+'  -  first to '+target):(nP+' bots, free-for-all  -  first to '+target),hasHuman?'Left click, right click and Shift fire  -  Space dashes':'Sit back and watch  -  Esc returns to the menu');
@@ -344,10 +346,10 @@ function render(){
     if(roundWinner<0)banner('Round drawn','Score: '+sc,'');
     else if(hasHuman)banner(hs&&hs.team===roundWinner?'Round won':'Round lost','Score: '+sc,'');
     else banner(SEATN[roundWinner]+' wins the round','Score: '+sc,'');}
-  else if(state==='paused'){ctx.fillStyle='rgba(30,16,4,.6)';ctx.fillRect(0,0,W,H);banner('Paused','Click or press P to resume','');}
+  else if(state==='paused'){ctx.fillStyle='rgba(30,16,4,.6)';ctx.fillRect(0,0,W,H);banner('Paused',touchOn?'Tap to resume':'Click or press P to resume','');}
   else if(state==='win')banner(hasHuman?(matchWon?'You win the match':'You lose the match'):SEATN[matchWinner]+' wins the match','Final score: '+score.slice(0,nP).join(' - '),'Click to return to the menu');
   if(hasHuman&&state==='play'&&!player.alive)outlined('You were eliminated - watching it play out',W/2,H-20,18,'#ffb08a');
   if(muted)outlined('sound off',W-70,H-12,13,'#d8c7a0');
-  drawCursor();
+  drawTouch();drawCursor();
 }
 
