@@ -7,7 +7,7 @@ function updateWorld(){
     if(!hasHuman&&stall>2100){stall=0;roundWinner=-1;setState('clear');}
   }
   for(const m of mechs)if(m.alive&&m.ai)aiMech(m);
-  if(player.alive)playerUpdate();
+  if(player.alive&&!player.ai)playerUpdate();
   const al=mechs.filter(m=>m.alive);
   for(let i=0;i<al.length;i++)for(let j=i+1;j<al.length;j++){
     const a=al[i],b=al[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),mm=a.r+b.r;
@@ -34,7 +34,7 @@ function fxUpdate(){
 function tick(){
   frame++;
   if(demo&&state==='win'){if(++stateT>150)startDemo();return;}
-  if(state==='title'||state==='loadout'||state==='paused'||state==='win')return;
+  if(state==='title'||state==='menu'||state==='loadout'||state==='paused'||state==='win')return;
   stateT++;
   if(state==='intro'){if(player.alive&&!manual)player.tor=turn(player.tor,Math.atan2(my-player.y,mx-player.x),.1);fxUpdate();if(stateT>=(demo?30:100))setState('play');return;}
   if(state==='play'||state==='dead'||state==='clear')updateWorld();

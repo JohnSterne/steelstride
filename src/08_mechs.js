@@ -1,7 +1,7 @@
 /* ---------- mechs ---------- */
 function makeMech(x,y,team,ai){
   return {x,y,r:15,legA:0,tor:0,phase:0,hp:100,maxhp:100,alive:true,team,ai:!!ai,armR:true,fl:{},hurt:0,side:0,dmgMul:1,
-    cdE:[40+rand()*40,80+rand()*60,150+rand()*100],slots:[1,3,6],pd:-1,strafe:rand()<.5?1:-1,aimErr:0,t:0,stuck:0,ox:x,oy:y,moving:0,wary:false,waryT:0};
+    cdE:[40+rand()*40,80+rand()*60,150+rand()*100],slots:[0,3,6],pd:-1,strafe:rand()<.5?1:-1,aimErr:0,t:0,stuck:0,ox:x,oy:y,moving:0,wary:false,waryT:0};
 }
 function startRound(){
   let lay;do{lay=rand()*LAY.length|0;}while(lay===lastLay);lastLay=lay;loadLevel(lay,terrain===3?(rand()*3|0):terrain);
@@ -28,6 +28,7 @@ function startRound(){
   setState('intro');
 }
 function endRound(){
+  if(camp){campEnd();return;}
   let best=-1;for(let i=0;i<nP;i++)if(score[i]>=target&&(best<0||score[i]>score[best]))best=i;
   if(best>=0){matchWinner=best;matchWon=hasHuman&&mechs.some(m=>m.team===best&&!m.ai);setState('win');}
   else{round++;startRound();}

@@ -7,7 +7,8 @@ function hurt(m,d){
   if(!m.alive||d<=0)return;m.hp-=d;m.hurt=5;
   if(m.hp<=0){
     m.alive=false;fxBoom(m.x,m.y,52);spark(m.x,m.y,30,['#ffb347','#888','#222','#c2492f'],4);scorch(m.x,m.y,40,.6);
-    if(state==='play'){const al=mechs.filter(q=>q.alive);if(al.length<=1){roundWinner=al.length?al[0].team:-1;if(roundWinner>=0)score[roundWinner]++;setState('clear');}}
+    if(camp){if(m.team===1&&player.alive&&CAMP_T.heal>0)player.hp=Math.min(player.maxhp,player.hp+CAMP_T.heal);if(state==='play'||state==='clear')campCheck();}
+    else if(state==='play'){const al=mechs.filter(q=>q.alive);if(al.length<=1){roundWinner=al.length?al[0].team:-1;if(roundWinner>=0)score[roundWinner]++;setState('clear');}}
   }
 }
 function destroyBlock(c,r){

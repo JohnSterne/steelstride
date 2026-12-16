@@ -131,12 +131,22 @@ function botPanel(){
     }
   }
 }
+function campHUD(){
+  outlined('Level '+camp.lv+' / '+CAMP_N,60,21,18,'#fff4d6','left');
+  const left=campLeft();
+  outlined('Enemies: '+left,W/2-60,21,18,'#ff9a82','center');
+  outlined('Lives: '+camp.lives,W/2+70,21,18,'#ffd45a','center');
+  for(const m of mechs){if(!m.alive||m.team!==1)continue;const f=Math.max(0,m.hp/m.maxhp);
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(m.x-17,m.y-30,34,5);ctx.fillStyle=f>.5?'#e0584a':f>.25?'#e89a4a':'#ffd45a';ctx.fillRect(m.x-16,m.y-29,32*f,3);}
+}
 function drawHUD(){
+  if(camp)campHUD();else{
   outlined('Round '+(round+1),60,21,18,'#fff4d6','left');
   {const k=Math.min(1,520/(nP*64));
   for(let i=0;i<nP;i++){const cx=W/2-nP*32*k+i*64*k+8*k;
     ctx.fillStyle=SEATC[i];ctx.beginPath();ctx.arc(cx,21,8*k,0,TAU);ctx.fill();ctx.strokeStyle=!seatCPU[i]?'#fff':'rgba(0,0,0,.6)';ctx.lineWidth=!seatCPU[i]?2.5:1.5;ctx.stroke();
     outlined(String(score[i]),cx+22*k,21,Math.max(11,18*k),'#ffd45a');}}
+  }
   if(!hasHuman){outlined('Esc: back to menu',W-70,21,12,'#d8c7a0','right');botPanel();return;}
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W-250,12,190,16);
   const f=Math.max(0,player.hp)/player.maxhp;ctx.fillStyle=f>.5?'#6fd36a':f>.25?'#e8c14a':'#ff6a4a';ctx.fillRect(W-248,14,186*f,12);
@@ -151,7 +161,8 @@ function drawHUD(){
     if(w.charge&&charge[i]>0){const p=Math.min(1,charge[i]/OVER);ctx.fillStyle=charge[i]>SAFE?'rgba(255,70,50,.85)':'rgba(120,230,255,.8)';ctx.fillRect(x+4,y+24,(bw-8)*p,4);ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x+4+(bw-8)*SAFE/OVER,y+22,1.5,8);}
     outlined(['L-click','R-click','Shift'][i],x+8,y+15,12,sel_?'#ffd45a':'#f3e6c4','left');
     outlined(w.name+(dis?' (arm lost)':''),x+62,y+13,13,dis?'#ff8a70':'#fff4d6','left');
-    if(ammo[i]<=0&&w.reserve)outlined('0  (1/3 rate)',x+bw-10,y+13,13,'#ffb347','right');
+    if(camp&&i>=campSlotsOn(camp.lv))outlined('locked',x+bw-10,y+13,13,'#8a8a8a','right');
+    else if(ammo[i]<=0&&w.reserve)outlined('0  (1/3 rate)',x+bw-10,y+13,13,'#ffb347','right');
     else outlined(String(Math.ceil(ammo[i])),x+bw-10,y+13,14,ammo[i]<=0?'#ff6a4a':'#ffd45a','right');
   }
 }
@@ -162,13 +173,14 @@ const BTN={x:330,y:574,w:300,h:48};
 const SEATB=[0,1,2,3].map(i=>({x:722+i*58,y:504,w:54,h:36}));
 const OPPB=[0,1].map(i=>({x:770+i*92,y:420,w:38,h:34}));
 const TERB=[0,1,2,3].map(i=>({x:722+i*52,y:462,w:50,h:34}));
+const MENUB=[0,1].map(i=>({x:110+i*390,y:250,w:360,h:190}));
 const TNAMES=['Grass','Mech','Snow','Mix'];
 const inRect=(x,y,r)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
 function icon(id,cx,cy){
   ctx.save();ctx.translate(cx,cy);ctx.lineCap='round';ctx.lineJoin='round';
   const k=WEAPONS[id].kind;
-  if(id===0){ctx.strokeStyle='#ff5a5a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-26,8);ctx.lineTo(26,-8);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
-  else if(id===1){ctx.fillStyle='#ffd45a';for(let i=0;i<3;i++){rr(ctx,-24+i*14,-5,11,10,3);ctx.fill();}}
+  if(id===1){ctx.strokeStyle='#ff5a5a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-26,8);ctx.lineTo(26,-8);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+  else if(id===0){ctx.fillStyle='#ffd45a';for(let i=0;i<3;i++){rr(ctx,-24+i*14,-5,11,10,3);ctx.fill();}}
   else if(id===2){ctx.fillStyle='#fff0b8';for(let i=0;i<4;i++)for(let j=0;j<2;j++){ctx.beginPath();ctx.arc(-21+i*14,-8+j*16,4,0,TAU);ctx.fill();}}
   else if(id===3){for(const y of [-10,10]){ctx.fillStyle='#e3e7ec';rr(ctx,-22,y-4,34,8,3);ctx.fill();ctx.fillStyle='#d23a32';ctx.beginPath();ctx.moveTo(12,y-4);ctx.lineTo(22,y);ctx.lineTo(12,y+4);ctx.fill();}}
   else if(id===4){ctx.fillStyle='#ff7a2a';ctx.beginPath();ctx.moveTo(0,-26);ctx.quadraticCurveTo(24,-2,10,22);ctx.quadraticCurveTo(0,28,-10,22);ctx.quadraticCurveTo(-24,-2,0,-26);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.moveTo(0,-8);ctx.quadraticCurveTo(10,6,5,16);ctx.quadraticCurveTo(0,20,-5,16);ctx.quadraticCurveTo(-10,6,0,-8);ctx.fill();}
@@ -178,22 +190,48 @@ function icon(id,cx,cy){
   else {ctx.strokeStyle='#7fe9ff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-22,-14);ctx.lineTo(-4,-2);ctx.lineTo(-12,4);ctx.lineTo(8,16);ctx.lineTo(22,10);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();}
   ctx.restore();
 }
+function drawMenu(){
+  ctx.drawImage(floorC,0,0,W,H);ctx.fillStyle='rgba(30,16,4,.78)';ctx.fillRect(0,0,W,H);
+  outlined('STEELSTRIDE',W/2,150,84,'#fff4d6');
+  outlined('Choose a mode',W/2,214,24,'#ffd45a');
+  const T2=[['Versus','Free-for-all against 1 to 15 mechs','Human or CPU seats  -  terrain  -  round wins'],['Single Player','20 levels against the CPU','Unlock weapons  -  3 lives  -  squad every 5th']];
+  for(let i=0;i<2;i++){const r=MENUB[i],hh=inRect(mx,my,r);
+    ctx.fillStyle=hh?'#ffd45a':'rgba(255,244,214,.12)';rr(ctx,r.x,r.y,r.w,r.h,18);ctx.fill();
+    ctx.strokeStyle=hh?'#fff4d6':'rgba(255,212,90,.55)';ctx.lineWidth=3;ctx.stroke();
+    ctx.font='900 46px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=hh?'#1a1405':'#fff4d6';ctx.fillText(T2[i][0],r.x+r.w/2,r.y+64);
+    ctx.font='700 17px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=hh?'#2c2008':'#ffd45a';ctx.fillText(T2[i][1],r.x+r.w/2,r.y+114);
+    ctx.font='600 13px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=hh?'#3a2c0a':'#d8c7a0';ctx.fillText(T2[i][2],r.x+r.w/2,r.y+146);}
+  outlined('Click a mode  -  or press V for Versus, S for Single Player  -  Esc for the title',W/2,H-50,15,'#d8c7a0');
+}
+/* campaign: who is coming and how they fight */
+function drawThreat(lv){
+  const ro=campPlanFor(lv).roster,cnt={};for(const e of ro)cnt[e.brain]=(cnt[e.brain]||0)+1;
+  const keys=PERSONAS.filter(k=>cnt[k]);
+  ctx.fillStyle='rgba(255,255,255,.06)';rr(ctx,24,491,596,80,12);ctx.fill();
+  outlined('Incoming: '+ro.length+(ro.length>1?' enemies':' enemy'),38,507,15,'#ffd45a','left');
+  keys.forEach((k,i)=>{const c=i%2,r=i/2|0,x=38+c*310,y=527+r*16,t=THREATS[k];
+    outlined(cnt[k]+' x '+t.name,x,y,13,t.col,'left');
+    outlined(t.txt,x+92,y,12,'#f3e6c4','left');});
+}
 function drawLoadout(){
   ctx.drawImage(floorC,0,0,W,H);ctx.fillStyle='rgba(30,16,4,.78)';ctx.fillRect(0,0,W,H);
-  outlined('Match setup - choose your loadout',W/2,52,34,'#fff4d6');
-  outlined('Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,90,16,'#d8c7a0');
-  outlined('WASD walk  -  Space dash  -  mouse aims  -  Left / Right click and Shift fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc home',W/2,116,13,'#f3e6c4');
+  const sp=mode==='sp',prep=!!(camp&&camp.prep);
+  outlined(prep?(camp.failed?'Mech destroyed':'Level '+(camp.lv-1)+' cleared'):sp?'Campaign - choose your loadout':'Match setup - choose your loadout',W/2,52,34,'#fff4d6');
+  outlined(prep?(camp.failed?'Lives left: '+camp.lives+'   -   adjust your loadout and retry level '+camp.lv:'Adjust your loadout for level '+camp.lv+(camp.bonus?'   -   bonus life awarded':'')):sp?'Pick one weapon from each row. Clear levels to unlock more weapons.':'Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,90,16,'#d8c7a0');
+  outlined('WASD walk  -  Space dash  -  mouse aims  -  Left / Right click and Shift fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc back',W/2,116,13,'#f3e6c4');
   for(let t=0;t<3;t++){
     const y=CELL.y0+t*(CELL.s+CELL.gy)+CELL.s/2;
     outlined(TIERS[t],CELL.x0-18,y-8,18,'#fff4d6','right');
     outlined(['Left click','Right click','Shift'][t],CELL.x0-18,y+14,13,'#ffd45a','right');
   }
   for(let i=0;i<9;i++){
-    const r=cellRect(i),chosen=sel[i/3|0]===i,hov=inRect(mx,my,r);
+    const r=cellRect(i),chosen=sel[i/3|0]===i,hov=inRect(mx,my,r),lock=sp&&!campCellOpen(i);
+    if(lock)ctx.globalAlpha=.4;
     ctx.fillStyle=chosen?'rgba(255,212,90,.16)':hov?'rgba(255,255,255,.1)':'rgba(255,255,255,.05)';rr(ctx,r.x,r.y,r.w,r.h,10);ctx.fill();
     ctx.strokeStyle=chosen?'#ffd45a':hov?'rgba(255,255,255,.55)':'rgba(255,255,255,.18)';ctx.lineWidth=chosen?3.5:1.5;ctx.stroke();
     icon(i,r.x+r.w/2,r.y+r.h/2-6);
-    outlined(String(WEAPONS[i].ammo),r.x+r.w/2,r.y+r.h-10,13,'#ffd45a');
+    outlined(lock?'Level '+(wUnlocked(i)?(i/3|0)+1:UNL[i]):String(WEAPONS[i].ammo),r.x+r.w/2,r.y+r.h-10,13,lock?'#ffb08a':'#ffd45a');
+    ctx.globalAlpha=1;
   }
   let hv=-1;for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i)))hv=i;
   const info=hv>=0?hv:hoverW>=0?hoverW:sel[0];hoverW=hv>=0?hv:hoverW;
@@ -212,6 +250,18 @@ function drawLoadout(){
     outlined('CAN BE SHOT DOWN BY',bx+14,by+14,12,'#ffb070','left');
     w.weak.forEach((t,i)=>outlined(t,bx+14+(i%2)*142,by+34+(i/2|0)*19,13,'#fff4d6','left'));
   }
+  if(sp){
+  {const lv=prep?camp.lv:Math.min(campStart,campBest);
+   outlined(prep?'Next: level '+lv+' of '+CAMP_N:'Start at level',px,437,16,'#fff4d6','left');
+   if(!prep){for(let i=0;i<2;i++){const r=OPPB[i],hh=inRect(mx,my,r),off=i?campStart>=campBest:campStart<=1;ctx.globalAlpha=off?.3:1;ctx.fillStyle=hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 20px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d6';ctx.fillText(i?'+':'-',r.x+r.w/2,r.y+r.h/2+1);ctx.globalAlpha=1;}
+    ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd45a';ctx.fillText(String(lv),OPPB[0].x+OPPB[0].w+27,OPPB[0].y+OPPB[0].h/2+1);}
+   outlined((campSquad(lv)?'Squad level: ':'Level '+lv+': ')+CAMP_FOES[lv-1]+(CAMP_FOES[lv-1]>1?' enemies':' enemy'),px,479,16,'#fff4d6','left');
+   outlined('Enemy weapon strength '+Math.round(campDmg(lv)*100)+'%',px,503,13,'#d8c7a0','left');
+   outlined('Lives: '+(camp?camp.lives:3)+'   (+1 every 5 levels cleared)',px,527,13,'#d8c7a0','left');
+   const nx=UNL.map((u,i)=>[u,i]).filter(q=>q[0]>lv).sort((p,q)=>p[0]-q[0])[0];
+   outlined(nx?'Next weapon: '+WEAPONS[nx[1]].name+' at level '+nx[0]:'All weapons unlocked',px,551,13,'#ffd45a','left');
+   outlined('Furthest level reached: '+campBest,px,571,12,'#d8c7a0','left');}
+  }else{
   outlined('Terrain',px,479,16,'#fff4d6','left');
   for(let i=0;i<4;i++){const r=TERB[i],on=terrain===i,hh=inRect(mx,my,r);ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 13px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText(TNAMES[i],r.x+r.w/2,r.y+r.h/2);}
   outlined('Players',px,437,16,'#fff4d6','left');
@@ -225,11 +275,13 @@ function drawLoadout(){
     ctx.font='800 13px "Trebuchet MS",system-ui,sans-serif';ctx.fillText(hum?'Human':'CPU',r.x+r.w/2,r.y+25);ctx.globalAlpha=1;}
   outlined(seatCPU.slice(0,nP).every(v=>v)?'All CPU - you will just watch the match':'One human seat at a time (Human / CPU)',px,553,12,'#d8c7a0','left');
   if(nP>4)outlined('Seats 5+ are always CPU',px,567,11,'#d8c7a0','left');
-  const sum='Left click: '+WEAPONS[sel[0]].name+'    Right click: '+WEAPONS[sel[1]].name+'    Shift: '+WEAPONS[sel[2]].name;
-  outlined(sum,320,545,15,'#f3e6c4');
+  }
+  if(sp)drawThreat(prep?camp.lv:Math.min(campStart,campBest));
+  else{const sum='Left click: '+WEAPONS[sel[0]].name+'    Right click: '+WEAPONS[sel[1]].name+'    Shift: '+WEAPONS[sel[2]].name;
+  outlined(sum,320,545,15,'#f3e6c4');}
   const hb=inRect(mx,my,BTN);
   ctx.fillStyle=hb?'#ffd45a':'#e6b93f';rr(ctx,BTN.x,BTN.y,BTN.w,BTN.h,10);ctx.fill();
-  ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1a1405';ctx.fillText(seatCPU.slice(0,nP).every(v=>v)?'Watch match (Enter)':'Start match (Enter)',BTN.x+BTN.w/2,BTN.y+BTN.h/2);
+  ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1a1405';ctx.fillText(sp?(prep?(camp.failed?'Retry level ':'Start level ')+camp.lv+' (Enter)':'Start campaign (Enter)'):seatCPU.slice(0,nP).every(v=>v)?'Watch match (Enter)':'Start match (Enter)',BTN.x+BTN.w/2,BTN.y+BTN.h/2);
 }
 function wrapText(txt,x,y,maxW,lh,col){
   ctx.font='500 15px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=col;
@@ -237,6 +289,15 @@ function wrapText(txt,x,y,maxW,lh,col){
   for(const wd of words){const t=line?line+' '+wd:wd;if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,yy);line=wd;yy+=lh;}else line=t;}
   if(line)ctx.fillText(line,x,yy);
   return yy;
+}
+function campBanner(){
+  const n=camp.lv;
+  if(state==='intro'){const nw=campNewWeapons(n),f=CAMP_FOES[n-1];
+    banner('Level '+n+(campSquad(n)?' - squad':''),(campSquad(n)?'3 weaker enemies together  -  ':'')+f+(f>1?' enemies':' enemy')+'  -  weapon strength '+Math.round(campDmg(n)*100)+'%',nw.length?'New weapon unlocked: '+nw.map(i=>WEAPONS[i].name).join(', '):n<3?(n<2?'Main gun only this level':'Main gun and tactical this level'):'Esc abandons the run');return true;}
+  if(state==='clear'&&stateT>25){banner(roundWinner===0?'Level cleared!':'Draw',roundWinner===0&&n%5===0&&n<CAMP_N?'Bonus life awarded':'','');return true;}
+  if(state==='dead'&&stateT>20){banner('Mech destroyed',camp.lives>1?'Lives left: '+(camp.lives-1):'No lives left','');return true;}
+  if(state==='win'){banner(matchWon?'Campaign complete!':'Game over',matchWon?'All '+CAMP_N+' levels cleared  -  '+camp.deaths+' mechs lost':'Reached level '+n+' of '+CAMP_N,'Click to return to the menu');return true;}
+  return false;
 }
 function render(){
   ctx.clearRect(0,0,W,H);
@@ -246,13 +307,15 @@ function render(){
     const g=ctx.createLinearGradient(0,150,0,330);g.addColorStop(0,'rgba(20,12,4,0)');g.addColorStop(.25,'rgba(20,12,4,.62)');g.addColorStop(.75,'rgba(20,12,4,.62)');g.addColorStop(1,'rgba(20,12,4,0)');
     ctx.fillStyle=g;ctx.fillRect(0,150,W,180);
     outlined('STEELSTRIDE',W/2,226,104,'#fff4d6');
-    outlined('Mech arena versus',W/2,296,26,'#ffd45a');
+    outlined('Mech arena',W/2,296,26,'#ffd45a');
     outlined(Math.floor(frame/30)%2?'Click or press Enter to start':'',W/2,H-60,28,'#fff4d6');
     drawCursor();return;
   }
+  if(state==='menu'){drawMenu();drawCursor();return;}
   if(state==='loadout'){drawLoadout();drawCursor();return;}
   drawWorld();drawHUD();
-  if(state==='intro')banner('Round '+(round+1),hasHuman?('You vs '+(nP-1)+(nP>2?' mechs':' mech')+'  -  first to '+target):(nP+' bots, free-for-all  -  first to '+target),hasHuman?'Left click, right click and Shift fire  -  Space dashes':'Sit back and watch  -  Esc returns to the menu');
+  if(camp&&campBanner()){}
+  else if(state==='intro')banner('Round '+(round+1),hasHuman?('You vs '+(nP-1)+(nP>2?' mechs':' mech')+'  -  first to '+target):(nP+' bots, free-for-all  -  first to '+target),hasHuman?'Left click, right click and Shift fire  -  Space dashes':'Sit back and watch  -  Esc returns to the menu');
   else if(state==='clear'&&stateT>25){const hs=mechs.find(m=>!m.ai&&m.team>=0);const sc=score.slice(0,nP).join(' - ');
     if(roundWinner<0)banner('Round drawn','Score: '+sc,'');
     else if(hasHuman)banner(hs&&hs.team===roundWinner?'Round won':'Round lost','Score: '+sc,'');
