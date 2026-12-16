@@ -1,6 +1,6 @@
 /* ---------- input ---------- */
 function pos(e){const r=cv.getBoundingClientRect(),nx=(e.clientX-r.left)*W/r.width,ny=(e.clientY-r.top)*H/r.height;if(Math.hypot(nx-mx,ny-my)>2)manual=false;mx=nx;my=ny;}
-function confirmLoadout(){score=[0,0,0,0];round=0;lastLay=-1;startRound();}
+function confirmLoadout(){score=new Array(MAXP).fill(0);round=0;lastLay=-1;startRound();}
 /* Home screen: a silent, endless 4-bot free-for-all. Menu settings are saved and restored around it. */
 function startDemo(){
   if(!demo){demoSaved={nP,seatCPU:seatCPU.slice(),terrain,target};demo=true;}
@@ -17,8 +17,8 @@ cv.addEventListener('pointerdown',e=>{
   if(demo){exitDemo();return;}
   if(state==='loadout'){
     for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i))){sel[i/3|0]=i;tone(520,.05,'triangle',.04);return;}
-    for(let i=0;i<3;i++)if(inRect(mx,my,OPPB[i])){nP=i+2;tone(520,.05,'triangle',.04);return;}
-    for(let i=0;i<4;i++)if(i<nP&&inRect(mx,my,SEATB[i])){if(seatCPU[i]){for(let q=0;q<4;q++)seatCPU[q]=true;seatCPU[i]=false;}else seatCPU[i]=true;tone(520,.05,'triangle',.04);return;}
+    for(let i=0;i<2;i++)if(inRect(mx,my,OPPB[i])){nP=Math.max(2,Math.min(MAXP,nP+(i?1:-1)));tone(520,.05,'triangle',.04);return;}
+    for(let i=0;i<4;i++)if(i<nP&&inRect(mx,my,SEATB[i])){if(seatCPU[i]){for(let q=0;q<MAXP;q++)seatCPU[q]=true;seatCPU[i]=false;}else seatCPU[i]=true;tone(520,.05,'triangle',.04);return;}
     for(let i=0;i<4;i++)if(inRect(mx,my,TERB[i])){terrain=i;tone(520,.05,'triangle',.04);return;}
     if(inRect(mx,my,BTN))confirmLoadout();return;
   }

@@ -1,7 +1,7 @@
 /* ---------- state ---------- */
 let state='title',stateT=0,frame=0,prevState='play';
-let stall=0,stallSig=0,nP=2,seatCPU=[false,true,true,true],target=3,score=[0,0,0,0],round=0,lastLay=-1,matchWon=false,matchWinner=-1,roundWinner=-1,hasHuman=true;
-const SEATC=['#3b6fd4','#c2492f','#3f9a4a','#d6992a'],SEATN=['Blue','Red','Green','Orange'];
+let stall=0,stallSig=0,nP=2,seatCPU=[false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true],target=3,score=new Array(16).fill(0),round=0,lastLay=-1,matchWon=false,matchWinner=-1,roundWinner=-1,hasHuman=true;
+const MAXP=16,SEATC=['#3b6fd4','#c2492f','#3f9a4a','#d6992a','#8a4fd0','#17a8a8','#d8559c','#8aa62a','#7a4a2a','#6b7a8c','#e8e0c8','#b8333f','#2f8f6a','#e0742a','#4a58b8','#9ad0e8'],SEATN=['Blue','Red','Green','Orange','Purple','Teal','Pink','Lime','Brown','Slate','Cream','Crimson','Jade','Amber','Indigo','Sky'];
 let bhp=[],blocksDirty=false,curTheme=0;const BLOCK_HP=12;
 let bl=[],bregs=[],grid=[],pStart={x:2*T,y:12*T},eSpots=[],mechs=[],projs=[],mines=[],expl=[],parts=[],player=null;
 let mx=W*.75,my=H*.5,manual=false;const mb=[false,false,false];

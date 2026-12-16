@@ -12,7 +12,7 @@ function startRound(){
   const spots=[{x:pStart.x,y:pStart.y},...eSpots.map(q=>({x:q.x,y:q.y}))];
   for(let i=0;i<nP;i++){
     let sp=spots[i];
-    if(!sp){for(let k=0;k<80;k++){const c=2+rand()*20|0,r=2+rand()*12|0,sx=c*T+T/2,sy=r*T+T/2;if(grid[r]&&grid[r][c]===0&&spots.every(q=>Math.hypot(sx-q.x,sy-q.y)>260)){sp={x:sx,y:sy};break;}}}
+    if(!sp){for(const gap of [260,200,150,110,80]){for(let k=0;k<160&&!sp;k++){const c=2+rand()*20|0,r=2+rand()*12|0,sx=c*T+T/2,sy=r*T+T/2;if(grid[r]&&grid[r][c]===0&&spots.every(q=>Math.hypot(sx-q.x,sy-q.y)>gap)){sp={x:sx,y:sy};break;}}if(sp)break;}}
     if(!sp)sp={x:W-90,y:90+i*70};
     spots[i]=sp;
     const cpu=seatCPU[i],m=makeMech(sp.x,sp.y,i,cpu);
