@@ -38,10 +38,10 @@ function shade(hex,amt){const n=parseInt(hex.slice(1),16);return `rgb(${clamp((n
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 
 /* ---------- audio ---------- */
-let AC=null,muted=false;
+let AC=null,muted=false,demo=false,demoSaved=null;
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});}
-function tone(f,d,type,v,f2){if(muted||!AC)return;try{const t0=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(v||.05,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(t0+d);}catch(e){}}
-function boom(v,d){if(muted||!AC)return;try{const n=AC.sampleRate*d|0,buf=AC.createBuffer(1,n,AC.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.value=600;g.gain.value=v;s.buffer=buf;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();}catch(e){}}
+function tone(f,d,type,v,f2){if(muted||!AC||demo)return;try{const t0=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(v||.05,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(t0+d);}catch(e){}}
+function boom(v,d){if(muted||!AC||demo)return;try{const n=AC.sampleRate*d|0,buf=AC.createBuffer(1,n,AC.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.value=600;g.gain.value=v;s.buffer=buf;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();}catch(e){}}
 
 /* ---------- weapons ---------- */
 const TIERS=['Main gun','Tactical','Heavy'];
@@ -54,8 +54,8 @@ const WEAPONS=[
  {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and melts through blocks in a second or two.'},
  {name:'Drop Mine',    tier:1,mount:'rear',ammo:20,cd:40,use:1,kind:'mine',dmg:40,blast:70,desc:'Dropped behind you and left on the field. Arms in a third of a second, blends into the floor after 5 seconds, and only blows up when an enemy steps on it. The blast flattens nearby blocks and can set off other mines.'},
  {name:'Seeker Missiles',tier:2,mount:'shoulders',ammo:5,cd:70,use:1,kind:'seeker',dmg:26,blast:46,desc:'Missiles fly straight for 2 tiles, then lock on and home in, arcing over walls. Strong, but only a few, and small-arms fire can shoot them down: 3 Chain Gun hits or 2 Autocannon or Beam Cannon hits.'},
- {name:'Rail Lance',   tier:2,mount:'armR',ammo:10,cd:50,use:1,kind:'lob',charge:1,dmg:38,blast:40,desc:'Hold to charge: the longer you hold, the farther it lands. Arcs over walls and the shell can be shot down. Overcharge blows your right arm off.'},
- {name:'Plasma Cannon',tier:2,mount:'armR',ammo:5,cd:50,use:1,kind:'arcbolt',charge:1,dmg:32,spd:9,desc:'Hold to charge for more range. Straight energy bolt that phases straight through walls up to 3 tiles thick at full speed and splinters into 3 shards when it comes out the far side. Overcharge blows your right arm off.'}
+ {name:'Rail Lance',   tier:2,mount:'armR',ammo:10,cd:50,use:1,kind:'lob',charge:1,dmg:38,blast:40,desc:'Hold to charge: the longer you hold, the farther it lands. Arcs over walls and the shell can be shot down.'},
+ {name:'Plasma Cannon',tier:2,mount:'armR',ammo:5,cd:50,use:1,kind:'arcbolt',charge:1,dmg:32,spd:9,desc:'Straight energy bolt. Phases through walls up to 3 tiles thick at full speed and splinters into 3 shards on the far side.'}
 ];
 const SAFE=60,OVER=92;
 const OFS={armL:[32,-11],armR:[32,11],shL:[14,-19],shR:[14,19],rear:[-20,0]};
@@ -617,9 +617,10 @@ function fxUpdate(){
 }
 function tick(){
   frame++;
+  if(demo&&state==='win'){if(++stateT>150)startDemo();return;}
   if(state==='title'||state==='loadout'||state==='paused'||state==='win')return;
   stateT++;
-  if(state==='intro'){if(player.alive&&!manual)player.tor=turn(player.tor,Math.atan2(my-player.y,mx-player.x),.1);fxUpdate();if(stateT>=100)setState('play');return;}
+  if(state==='intro'){if(player.alive&&!manual)player.tor=turn(player.tor,Math.atan2(my-player.y,mx-player.x),.1);fxUpdate();if(stateT>=(demo?30:100))setState('play');return;}
   if(state==='play'||state==='dead'||state==='clear')updateWorld();
   if((state==='dead'&&stateT>150)||(state==='clear'&&stateT>140))endRound();
 }
@@ -796,7 +797,8 @@ function icon(id,cx,cy){
 function drawLoadout(){
   ctx.drawImage(floorC,0,0,W,H);ctx.fillStyle='rgba(30,16,4,.78)';ctx.fillRect(0,0,W,H);
   outlined('Match setup - choose your loadout',W/2,52,34,'#fff4d6');
-  outlined('Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,92,17,'#d8c7a0');
+  outlined('Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,90,16,'#d8c7a0');
+  outlined('WASD walk (double-tap to dash)  -  mouse aims  -  click or Ctrl / Shift / Space fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc home',W/2,116,13,'#f3e6c4');
   for(let t=0;t<3;t++){
     const y=CELL.y0+t*(CELL.s+CELL.gy)+CELL.s/2;
     outlined(TIERS[t],CELL.x0-18,y-8,18,'#fff4d6','right');
@@ -816,8 +818,8 @@ function drawLoadout(){
   outlined(w.name,px,py+18,24,'#fff4d6','left');
   outlined(TIERS[w.tier]+'  -  '+MOUNTN[w.mount],px,py+50,15,'#ffd45a','left');
   outlined('Ammo: '+w.ammo,px,py+74,15,'#d8c7a0','left');
-  wrapText(w.desc,px,py+108,268,20,'#f3e6c4');
-  if(w.charge)wrapText('Hold the button to charge. Releasing fires. Past the red mark the arm blows off.',px,py+204,268,20,'#ff9a82');
+  const ey=wrapText(w.desc,px,py+108,268,19,'#f3e6c4');
+  if(w.charge)wrapText('Hold to charge, release to fire. Overcharging blows the arm off.',px,ey+26,268,19,'#ff9a82');
   outlined('Terrain',px,479,16,'#fff4d6','left');
   for(let i=0;i<4;i++){const r=TERB[i],on=terrain===i,hh=inRect(mx,my,r);ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 13px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText(TNAMES[i],r.x+r.w/2,r.y+r.h/2);}
   outlined('Players',px,437,16,'#fff4d6','left');
@@ -840,16 +842,18 @@ function wrapText(txt,x,y,maxW,lh,col){
   const words=txt.split(' ');let line='',yy=y;
   for(const wd of words){const t=line?line+' '+wd:wd;if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,yy);line=wd;yy+=lh;}else line=t;}
   if(line)ctx.fillText(line,x,yy);
+  return yy;
 }
 function render(){
   ctx.clearRect(0,0,W,H);
-  if(state==='title'){
-    ctx.drawImage(floorC,0,0,W,H);ctx.drawImage(blockC,0,0,W,H);for(let r=0;r<ROWS;r++)drawRow(ctx,r);ctx.fillStyle='rgba(30,16,4,.55)';ctx.fillRect(0,0,W,H);
-    outlined('STEELSTRIDE',W/2,130,104,'#fff4d6');
-    outlined('Mech arena versus',W/2,208,26,'#ffd45a');
-    ['WASD  -  walk the legs','Mouse  -  swing the torso     Left / Right arrows (or D-pad)  -  turn the torso','Left / middle / right click  -  fire weapon 1 / 2 / 3','Or Ctrl / Shift / Space for weapon 1 / 2 / 3     P  -  pause     M  -  sound','Double-tap a move key  -  dash 4 tiles (2.5 second cooldown)','Tip: Ctrl+W closes the browser tab, so use Shift or Space (or the mouse) to fire while walking with W'].forEach((l,i)=>outlined(l,W/2,280+i*32,18,'#f3e6c4'));
-    const m=makeMech(W/2,515,0,false);m.tor=Math.atan2(my-515,mx-W/2);m.phase=frame/10;drawMech(m);
-    outlined(Math.floor(frame/30)%2?'Click to start':'',W/2,590,30,'#fff4d6');
+  if(demo){
+    drawWorld();
+    ctx.fillStyle='rgba(20,12,4,.38)';ctx.fillRect(0,0,W,H);
+    const g=ctx.createLinearGradient(0,150,0,330);g.addColorStop(0,'rgba(20,12,4,0)');g.addColorStop(.25,'rgba(20,12,4,.62)');g.addColorStop(.75,'rgba(20,12,4,.62)');g.addColorStop(1,'rgba(20,12,4,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,150,W,180);
+    outlined('STEELSTRIDE',W/2,226,104,'#fff4d6');
+    outlined('Mech arena versus',W/2,296,26,'#ffd45a');
+    outlined(Math.floor(frame/30)%2?'Click or press Enter to start':'',W/2,H-60,28,'#fff4d6');
     drawCursor();return;
   }
   if(state==='loadout'){drawLoadout();drawCursor();return;}
@@ -869,11 +873,20 @@ function render(){
 /* ---------- input ---------- */
 function pos(e){const r=cv.getBoundingClientRect(),nx=(e.clientX-r.left)*W/r.width,ny=(e.clientY-r.top)*H/r.height;if(Math.hypot(nx-mx,ny-my)>2)manual=false;mx=nx;my=ny;}
 function confirmLoadout(){score=[0,0,0,0];round=0;lastLay=-1;startRound();}
+/* Home screen: a silent, endless 4-bot free-for-all. Menu settings are saved and restored around it. */
+function startDemo(){
+  if(!demo){demoSaved={nP,seatCPU:seatCPU.slice(),terrain,target};demo=true;}
+  nP=4;for(let i=0;i<4;i++)seatCPU[i]=true;terrain=3;target=3;confirmLoadout();
+}
+function exitDemo(){
+  demo=false;if(demoSaved){nP=demoSaved.nP;for(let i=0;i<4;i++)seatCPU[i]=demoSaved.seatCPU[i];terrain=demoSaved.terrain;target=demoSaved.target;}
+  mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];setState('loadout');
+}
 cv.addEventListener('pointermove',pos);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   pos(e);audio();cv.focus();try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  if(state==='title'){setState('loadout');return;}
+  if(demo){exitDemo();return;}
   if(state==='loadout'){
     for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i))){sel[i/3|0]=i;tone(520,.05,'triangle',.04);return;}
     for(let i=0;i<3;i++)if(inRect(mx,my,OPPB[i])){nP=i+2;tone(520,.05,'triangle',.04);return;}
@@ -892,11 +905,12 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat){
     audio();
     if(k==='m')muted=!muted;
-    if((k==='p'||k==='escape')&&(state==='play'||state==='intro'||state==='clear')){prevState=state;setState('paused');}
+    if((k==='p'||k==='escape')&&!demo&&(state==='play'||state==='intro'||state==='clear')){prevState=state;setState('paused');}
     else if((k==='p'||k==='escape')&&state==='paused')setState(prevState);
     if(k==='enter'&&state==='loadout')confirmLoadout();
-    if(k==='escape'&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='win')){setState('loadout');}
-    if(k==='enter'&&state==='title'){setState('loadout');}
+    if(k==='escape'&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='win')){setState('loadout');}
+    if((k==='enter'||k===' ')&&demo){exitDemo();return;}
+    if(k==='escape'&&state==='loadout')startDemo();
   }
   keys[k]=true;
   if(!e.repeat&&DASHK.has(k)){if(frame-(lastTap[k]===undefined?-99:lastTap[k])<=16){triggerDash();lastTap[k]=-99;}else lastTap[k]=frame;}
@@ -914,7 +928,7 @@ for(const ev of ['pointerdown','pointerup','mousedown','mouseup','auxclick']){
 }
 
 /* ---------- main loop ---------- */
-loadLevel(7,rand()*3|0);
+startDemo();
 let last=performance.now(),acc=0;
 function loop(now){
   requestAnimationFrame(loop);
