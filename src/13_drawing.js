@@ -170,7 +170,8 @@ function icon(id,cx,cy){
 function drawLoadout(){
   ctx.drawImage(floorC,0,0,W,H);ctx.fillStyle='rgba(30,16,4,.78)';ctx.fillRect(0,0,W,H);
   outlined('Match setup - choose your loadout',W/2,52,34,'#fff4d6');
-  outlined('Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,92,17,'#d8c7a0');
+  outlined('Pick one weapon from each row, then set players, seats and terrain. First to '+target+' round wins takes it.',W/2,90,16,'#d8c7a0');
+  outlined('WASD walk (double-tap to dash)  -  mouse aims  -  click or Ctrl / Shift / Space fire  -  Left / Right arrows turn  -  P pause  -  M sound  -  Esc home',W/2,116,13,'#f3e6c4');
   for(let t=0;t<3;t++){
     const y=CELL.y0+t*(CELL.s+CELL.gy)+CELL.s/2;
     outlined(TIERS[t],CELL.x0-18,y-8,18,'#fff4d6','right');
@@ -190,8 +191,8 @@ function drawLoadout(){
   outlined(w.name,px,py+18,24,'#fff4d6','left');
   outlined(TIERS[w.tier]+'  -  '+MOUNTN[w.mount],px,py+50,15,'#ffd45a','left');
   outlined('Ammo: '+w.ammo,px,py+74,15,'#d8c7a0','left');
-  wrapText(w.desc,px,py+108,268,20,'#f3e6c4');
-  if(w.charge)wrapText('Hold the button to charge. Releasing fires. Past the red mark the arm blows off.',px,py+204,268,20,'#ff9a82');
+  const ey=wrapText(w.desc,px,py+108,268,19,'#f3e6c4');
+  if(w.charge)wrapText('Hold to charge, release to fire. Overcharging blows the arm off.',px,ey+26,268,19,'#ff9a82');
   outlined('Terrain',px,479,16,'#fff4d6','left');
   for(let i=0;i<4;i++){const r=TERB[i],on=terrain===i,hh=inRect(mx,my,r);ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 13px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText(TNAMES[i],r.x+r.w/2,r.y+r.h/2);}
   outlined('Players',px,437,16,'#fff4d6','left');
@@ -214,16 +215,18 @@ function wrapText(txt,x,y,maxW,lh,col){
   const words=txt.split(' ');let line='',yy=y;
   for(const wd of words){const t=line?line+' '+wd:wd;if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,yy);line=wd;yy+=lh;}else line=t;}
   if(line)ctx.fillText(line,x,yy);
+  return yy;
 }
 function render(){
   ctx.clearRect(0,0,W,H);
-  if(state==='title'){
-    ctx.drawImage(floorC,0,0,W,H);ctx.drawImage(blockC,0,0,W,H);for(let r=0;r<ROWS;r++)drawRow(ctx,r);ctx.fillStyle='rgba(30,16,4,.55)';ctx.fillRect(0,0,W,H);
-    outlined('STEELSTRIDE',W/2,130,104,'#fff4d6');
-    outlined('Mech arena versus',W/2,208,26,'#ffd45a');
-    ['WASD  -  walk the legs','Mouse  -  swing the torso     Left / Right arrows (or D-pad)  -  turn the torso','Left / middle / right click  -  fire weapon 1 / 2 / 3','Or Ctrl / Shift / Space for weapon 1 / 2 / 3     P  -  pause     M  -  sound','Double-tap a move key  -  dash 4 tiles (2.5 second cooldown)','Tip: Ctrl+W closes the browser tab, so use Shift or Space (or the mouse) to fire while walking with W'].forEach((l,i)=>outlined(l,W/2,280+i*32,18,'#f3e6c4'));
-    const m=makeMech(W/2,515,0,false);m.tor=Math.atan2(my-515,mx-W/2);m.phase=frame/10;drawMech(m);
-    outlined(Math.floor(frame/30)%2?'Click to start':'',W/2,590,30,'#fff4d6');
+  if(demo){
+    drawWorld();
+    ctx.fillStyle='rgba(20,12,4,.38)';ctx.fillRect(0,0,W,H);
+    const g=ctx.createLinearGradient(0,150,0,330);g.addColorStop(0,'rgba(20,12,4,0)');g.addColorStop(.25,'rgba(20,12,4,.62)');g.addColorStop(.75,'rgba(20,12,4,.62)');g.addColorStop(1,'rgba(20,12,4,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,150,W,180);
+    outlined('STEELSTRIDE',W/2,226,104,'#fff4d6');
+    outlined('Mech arena versus',W/2,296,26,'#ffd45a');
+    outlined(Math.floor(frame/30)%2?'Click or press Enter to start':'',W/2,H-60,28,'#fff4d6');
     drawCursor();return;
   }
   if(state==='loadout'){drawLoadout();drawCursor();return;}

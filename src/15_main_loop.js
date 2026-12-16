@@ -1,5 +1,5 @@
 /* ---------- main loop ---------- */
-loadLevel(7,rand()*3|0);
+startDemo();
 let last=performance.now(),acc=0;
 function loop(now){
   requestAnimationFrame(loop);

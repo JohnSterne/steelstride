@@ -32,9 +32,10 @@ function fxUpdate(){
 }
 function tick(){
   frame++;
+  if(demo&&state==='win'){if(++stateT>150)startDemo();return;}
   if(state==='title'||state==='loadout'||state==='paused'||state==='win')return;
   stateT++;
-  if(state==='intro'){if(player.alive&&!manual)player.tor=turn(player.tor,Math.atan2(my-player.y,mx-player.x),.1);fxUpdate();if(stateT>=100)setState('play');return;}
+  if(state==='intro'){if(player.alive&&!manual)player.tor=turn(player.tor,Math.atan2(my-player.y,mx-player.x),.1);fxUpdate();if(stateT>=(demo?30:100))setState('play');return;}
   if(state==='play'||state==='dead'||state==='clear')updateWorld();
   if((state==='dead'&&stateT>150)||(state==='clear'&&stateT>140))endRound();
 }

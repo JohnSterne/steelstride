@@ -1,11 +1,20 @@
 /* ---------- input ---------- */
 function pos(e){const r=cv.getBoundingClientRect(),nx=(e.clientX-r.left)*W/r.width,ny=(e.clientY-r.top)*H/r.height;if(Math.hypot(nx-mx,ny-my)>2)manual=false;mx=nx;my=ny;}
 function confirmLoadout(){score=[0,0,0,0];round=0;lastLay=-1;startRound();}
+/* Home screen: a silent, endless 4-bot free-for-all. Menu settings are saved and restored around it. */
+function startDemo(){
+  if(!demo){demoSaved={nP,seatCPU:seatCPU.slice(),terrain,target};demo=true;}
+  nP=4;for(let i=0;i<4;i++)seatCPU[i]=true;terrain=3;target=3;confirmLoadout();
+}
+function exitDemo(){
+  demo=false;if(demoSaved){nP=demoSaved.nP;for(let i=0;i<4;i++)seatCPU[i]=demoSaved.seatCPU[i];terrain=demoSaved.terrain;target=demoSaved.target;}
+  mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];setState('loadout');
+}
 cv.addEventListener('pointermove',pos);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   pos(e);audio();cv.focus();try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  if(state==='title'){setState('loadout');return;}
+  if(demo){exitDemo();return;}
   if(state==='loadout'){
     for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i))){sel[i/3|0]=i;tone(520,.05,'triangle',.04);return;}
     for(let i=0;i<3;i++)if(inRect(mx,my,OPPB[i])){nP=i+2;tone(520,.05,'triangle',.04);return;}
@@ -24,11 +33,12 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat){
     audio();
     if(k==='m')muted=!muted;
-    if((k==='p'||k==='escape')&&(state==='play'||state==='intro'||state==='clear')){prevState=state;setState('paused');}
+    if((k==='p'||k==='escape')&&!demo&&(state==='play'||state==='intro'||state==='clear')){prevState=state;setState('paused');}
     else if((k==='p'||k==='escape')&&state==='paused')setState(prevState);
     if(k==='enter'&&state==='loadout')confirmLoadout();
-    if(k==='escape'&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='win')){setState('loadout');}
-    if(k==='enter'&&state==='title'){setState('loadout');}
+    if(k==='escape'&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='win')){setState('loadout');}
+    if((k==='enter'||k===' ')&&demo){exitDemo();return;}
+    if(k==='escape'&&state==='loadout')startDemo();
   }
   keys[k]=true;
   if(!e.repeat&&DASHK.has(k)){if(frame-(lastTap[k]===undefined?-99:lastTap[k])<=16){triggerDash();lastTap[k]=-99;}else lastTap[k]=frame;}
