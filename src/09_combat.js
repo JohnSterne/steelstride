@@ -43,7 +43,7 @@ function fireWeapon(m,w,chg,ang){
     tone(300,.18,'sawtooth',.035,120);break;}
   case 'flame':{
     m.side^=1;const k=m.side?'shL':'shR',[x,y]=muz(m,k),a=m.tor+(rand()-.5)*.32;
-    spawn({type:'flame',x,y,vx:Math.cos(a)*6,vy:Math.sin(a)*6,dmg:w.dmg*mul,team,life:27,hit:new Set()});m.fl[k]=3;
+    spawn({type:'flame',x,y,vx:Math.cos(a)*6,vy:Math.sin(a)*6,dmg:w.dmg*mul,team,life:27,hit:new Set(),ai:!!m.ai});m.fl[k]=3;
     if(frame%6===0)tone(90+rand()*40,.08,'sawtooth',.03);break;}
   case 'mine':{
     const [x,y]=muz(m,'armR'),a=ang!==undefined?ang:m.tor,d=clamp(chg>0?chg:220,70,420);
@@ -60,7 +60,7 @@ function fireWeapon(m,w,chg,ang){
   case 'lob':{
     const [x,y]=muz(m,'armR'),d=lerp(130,560,clamp((chg-8)/(SAFE-8),0,1));
     const tx=clamp(m.x+Math.cos(m.tor)*d,T+8,W-T-8),ty=clamp(m.y+Math.sin(m.tor)*d,T+8,H-T-8),dist=Math.hypot(tx-x,ty-y);
-    spawn({type:'lob',sx:x,sy:y,tx,ty,x,y,z:0,ft:Math.max(22,dist/9|0),dmg:w.dmg*mul,blast:w.blast,team,hp:5,maxhp:5,hit:0});m.fl.armR=7;
+    spawn({type:'lob',sx:x,sy:y,tx,ty,x,y,z:0,ft:Math.max(24,Math.round(dist/8.1)),dmg:w.dmg*mul,blast:w.blast,team,hp:5,maxhp:5,hit:0});m.fl.armR=7;
     tone(110,.3,'square',.07,50);boom(.12,.25);break;}
   case 'arcbolt':{
     const [x,y]=muz(m,'armR'),cf=clamp((chg-8)/(SAFE-8),0,1);
@@ -94,6 +94,14 @@ function stepProj(b){
   if(b.type==='flame'){
     b.x+=b.vx;b.y+=b.vy;b.life--;if(b.life<=0||bulletSolid(b.x,b.y)){b.dead=true;if(b.life>0){const fc=Math.floor(b.x/T),fr=Math.floor(b.y/T);damageBlock(fc,fr,6);damageBlock(fc+1,fr,1.5);damageBlock(fc-1,fr,1.5);damageBlock(fc,fr+1,1.5);damageBlock(fc,fr-1,1.5);spark(b.x,b.y,3,['#ff8a2a','#ffd45a','#ff5a1a'],2);}return;}
     for(const m of mechs){if(!m.alive||m.team===b.team||b.hit.has(m))continue;if(Math.hypot(m.x-b.x,m.y-b.y)<m.r+7){b.hit.add(m);hurt(m,b.dmg);spark(b.x,b.y,2,['#ff8a2a','#ffd45a'],1.5);}}
+    /* bots can burn incoming Seekers and Rail Lance shells out of the air (players cannot, yet) */
+    if(b.ai)for(const k of projs){
+      if((k.type!=='seeker'&&k.type!=='lob')||k.mine||k.dead||k.team===b.team||(b.hp2&&b.hp2.has(k)))continue;
+      if(Math.hypot(k.x-b.x,(k.y-k.z)-b.y)<16){
+        (b.hp2=b.hp2||new Set()).add(k);k.hp-=FLAME_SA;k.hit=4;spark(k.x,k.y-k.z,3,['#ff8a2a','#ffd45a'],1.5);
+        if(k.hp<=0){k.dead=true;expl.push({x:k.x,y:k.y-k.z,t:0,max:18,r:26});spark(k.x,k.y-k.z,10,['#ffb84a','#ddd','#555'],3);boom(.1,.25);}
+      }
+    }
     return;
   }
   const sp=Math.hypot(b.vx,b.vy),n=Math.ceil(sp/3);

@@ -196,7 +196,7 @@ function aiMech(e){
     switch(w.kind){
       case 'bolt':fire=los&&aligned&&d<520;break;
       case 'rocket':fire=(los&&aligned&&d>(V?90:180))||(!los&&aligned&&wb.t===1&&wb.d>95&&wb.d<340);break;
-      case 'flame':fire=(los&&aligned&&d<170)||(!los&&aligned&&wb.t===1&&wb.d<145);break;
+      case 'flame':fire=(engage&&thr&&Math.hypot(thr.x-e.x,thr.y-(thr.z||0)-e.y)<165&&Math.abs(angDiff(e.tor,pdA))<.3)||(los&&aligned&&d<170)||(!los&&aligned&&wb.t===1&&wb.d<145);break;
       case 'mine':fire=V?(los&&d<260&&rand()<.1):(d<190&&rand()<.04);chg=clamp(d-30,70,420);break;
       case 'seeker':fire=Math.abs(angDiff(e.tor,a))<.5&&d>(V?100:140);break;
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;

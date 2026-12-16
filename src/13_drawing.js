@@ -204,6 +204,14 @@ function drawLoadout(){
   outlined('Ammo: '+w.ammo,px,py+74,15,'#d8c7a0','left');
   const ey=wrapText(w.desc,px,py+108,268,19,'#f3e6c4');
   if(w.charge)wrapText('Hold to charge, release to fire. Overcharging blows the arm off.',px,ey+26,268,19,'#ff9a82');
+  if(w.weak){
+    const rows=Math.ceil(w.weak.length/2),bx=px-6,by=ey+16,bw=284,bh=26+rows*19;
+    ctx.fillStyle='rgba(255,120,60,.16)';rr(ctx,bx,by,bw,bh,8);ctx.fill();
+    ctx.strokeStyle='rgba(255,150,80,.6)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#ff8a3d';ctx.fillRect(bx+1,by+8,4,bh-16);
+    outlined('CAN BE SHOT DOWN BY',bx+14,by+14,12,'#ffb070','left');
+    w.weak.forEach((t,i)=>outlined(t,bx+14+(i%2)*142,by+34+(i/2|0)*19,13,'#fff4d6','left'));
+  }
   outlined('Terrain',px,479,16,'#fff4d6','left');
   for(let i=0;i<4;i++){const r=TERB[i],on=terrain===i,hh=inRect(mx,my,r);ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 13px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText(TNAMES[i],r.x+r.w/2,r.y+r.h/2);}
   outlined('Players',px,437,16,'#fff4d6','left');
