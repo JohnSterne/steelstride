@@ -433,6 +433,13 @@ function dashStep(p){
 }
 const FKEYS=['control','shift',' '];
 function firing(i){return !!(keys[FKEYS[i]]||mb[i]);}
+function padTurn(){
+  let t=0;
+  try{const gps=navigator.getGamepads?navigator.getGamepads():[];
+    for(const g of gps){if(!g||!g.connected)continue;const b=g.buttons;
+      if(b[14]&&b[14].pressed)t-=1;if(b[15]&&b[15].pressed)t+=1;}}catch(e){}
+  return Math.max(-1,Math.min(1,t));
+}
 function playerUpdate(){
   const p=player;
   const ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ax,ay);
@@ -441,7 +448,7 @@ function playerUpdate(){
   else if(l>0){const want=Math.atan2(ay,ax);p.legA=turn(p.legA,want,.12);const f=Math.max(0,Math.cos(angDiff(p.legA,want)));moveMech(p,Math.cos(p.legA)*1.8*f,Math.sin(p.legA)*1.8*f);}
   if(!p.dash)p.phase+=Math.hypot(p.x-ox,p.y-oy)*.22;
   if(dashCd>0)dashCd--;
-  const qe=(keys.e?1:0)-(keys.q?1:0);
+  const qe=padTurn();
   if(qe){p.tor+=qe*.05;manual=true;}
   else if(!manual)p.tor=turn(p.tor,Math.atan2(my-p.y,mx-p.x),.06);
   for(let i=0;i<3;i++){
@@ -667,7 +674,7 @@ function render(){
     ctx.drawImage(floorC,0,0,W,H);ctx.drawImage(blockC,0,0,W,H);ctx.fillStyle='rgba(30,16,4,.55)';ctx.fillRect(0,0,W,H);
     outlined('STEELSTRIDE',W/2,130,104,'#fff4d6');
     outlined('Mech arena versus',W/2,208,26,'#ffd45a');
-    ['WASD / arrows  -  walk the legs','Mouse  -  swing the torso     Q / E  -  turn the torso by hand','Left / middle / right click  -  fire weapon 1 / 2 / 3','Or Ctrl / Shift / Space for weapon 1 / 2 / 3     P  -  pause     M  -  sound','Double-tap a move key  -  dash 4 tiles (2.5 second cooldown)','Tip: Ctrl+W closes the browser tab, so walk with the arrow keys while firing with Ctrl'].forEach((l,i)=>outlined(l,W/2,280+i*32,18,'#f3e6c4'));
+    ['WASD / arrows  -  walk the legs','Mouse  -  swing the torso     D-pad left / right  -  turn the torso by hand','Left / middle / right click  -  fire weapon 1 / 2 / 3','Or Ctrl / Shift / Space for weapon 1 / 2 / 3     P  -  pause     M  -  sound','Double-tap a move key  -  dash 4 tiles (2.5 second cooldown)','Tip: Ctrl+W closes the browser tab, so walk with the arrow keys while firing with Ctrl'].forEach((l,i)=>outlined(l,W/2,280+i*32,18,'#f3e6c4'));
     const m=makeMech(W/2,515,0);m.tor=Math.atan2(my-515,mx-W/2);m.phase=frame/10;drawMech(m);
     outlined(Math.floor(frame/30)%2?'Click to start':'',W/2,590,30,'#fff4d6');
     drawCursor();return;
