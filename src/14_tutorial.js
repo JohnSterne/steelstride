@@ -50,7 +50,7 @@ const TUTS=[
   {len:330,cap:[[0,'Blasts crack and break blocks'],[150,'...so rockets can open a path']],init(){tutLevel(tcol(12,7,9));tutMechs(330,640);tu.b.y=TUTY+19;},step(n){tu.a.tor=0;tu.b.tor=Math.PI;tu.a.legA=0;tu.b.legA=Math.PI;if(n>=20&&n%40===20)tuFire(tu.a,3);}}],
  [{len:170,cap:[[0,'Short range flames shred mechs up close']],init(){tutLevel([]);tutMechs(400,530);},step(n){tuFace();if(n>=20&&n<110&&n%3===0)tuFire(tu.a,4);}},
   {len:200,cap:[[0,'Melts through blocks in a second or two']],init(){tutLevel(tcol(11,7,9));tutMechs(380,560);},step(n){tuFace();if(n>=20&&n<140&&n%3===0)tuFire(tu.a,4);}}],
- [{len:340,cap:[[0,'Lobbed in an arc, left where it lands'],[70,'It blinks for 2 seconds...'],[170,'...sinks underground for 1 more...'],[232,'Armed: blows when an enemy steps on it']],init(){tutLevel([]);tutMechs(330,650);},
+ [{len:340,cap:[[0,'Lobbed in an arc, left where it lands'],[50,'It blinks for 1.5 seconds...'],[140,'...sinks underground for 0.5 more...'],[172,'Armed: blows when an enemy steps on it']],init(){tutLevel([]);tutMechs(330,650);},
    step(n){tuFace();if(n===25)tuFire(tu.a,5,160);if(n>=150)tuMove(tu.b,500,TUTY);}}],
  [{len:280,cap:[[0,'Flies straight for 2 tiles, then locks on'],[70,'...and arcs over walls to its target']],init(){tutLevel(tcol(12,3,12));tutMechs(330,640);},step(n){tuFace();if(n===20||n===70)tuFire(tu.a,6);}},
   {len:300,cap:[[0,'Seekers lock on and chase'],[45,'But they can be shot down in mid-air'],[105,'Beam: 1 hit. Autocannon: 2. Chain Gun: 3'],[165,'Ones that get through hit for 26']],init(){tutLevel([]);tutMechs(330,640);},

@@ -95,7 +95,7 @@ function hiddenBehindWall(m){
 const MINEFLOOR=['#6aa84a','#2c313a','#e4edf4'];
 function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';}
 function drawMine(m){
-  const camo=clamp((m.age-MINE_BLINK)/MINE_SINK,0,1),r=9-camo*3,fl=MINEFLOOR[curTheme],blink=m.age<MINE_BLINK&&m.fuse<0,lit=blink&&(m.age>>3)%2===0;
+  const camo=clamp((m.age-MINE_BLINK)/MINE_SINK,0,1),r=9-camo*3,fl=MINEFLOOR[curTheme],blink=m.age<MINE_BLINK&&m.fuse<0,lit=blink&&(m.age>>2)%2===0;
   ctx.save();ctx.translate(m.x,m.y);if(blink)ctx.globalAlpha=lit?1:.4;
   ctx.fillStyle='rgba(0,0,0,'+(.3*(1-camo)+.1*camo)+')';ctx.beginPath();ctx.arc(2*(1-camo)+1,3*(1-camo)+1,r,0,TAU);ctx.fill();
   ctx.fillStyle=mixHex('#4a5058',fl,camo*.7);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
