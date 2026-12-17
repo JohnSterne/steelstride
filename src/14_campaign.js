@@ -3,7 +3,7 @@ const CAMP_N=20;
 /* level at which each weapon (by index) unlocks */
 const UNL=[1,3,7,1,12,5,1,9,15];
 /* enemies per level */
-const CAMP_FOES=[1,1,1,1,3,1,1,1,1,3,1,1,1,1,3,1,1,1,1,3];   /* one enemy per level; a squad of 3 weaker ones every 5th level */
+const CAMP_FOES=[1,1,1,1,2,1,1,1,1,2,1,1,1,1,3,1,1,1,1,3];   /* one enemy per level; squad levels every 5th level, ramping slowly: 2, 2, 3, 3 */
 let mode='vs',camp=null,campStart=1,campBest=1,campBot=false,campBotBrain='Sniper';
 try{const v=+localStorage.getItem('steelstride_best2');if(v>=1&&v<=CAMP_N)campBest=v;}catch(e){}
 const campSave=()=>{try{localStorage.setItem('steelstride_best2',String(campBest));}catch(e){}};
@@ -19,7 +19,7 @@ const campNewWeapons=n=>n>1?UNL.map((u,i)=>u===n?i:-1).filter(i=>i>=0):[];
 const campSlotsOn=n=>n<2?1:n<3?2:3;
 const campCellOpen=i=>wUnlocked(i)&&(i/3|0)<campSlotsOn(campLevelNow());
 /* Enemies are the Versus bots with one change: their weapon strength (damage) climbs linearly from 30% at level 1 to 100% at level 20.
-   Every 5th level is a squad level: 3 weaker enemies (60% of that level's strength) arrive together as a team. */
+   Every 5th level is a squad level: weaker enemies (60% of that level's strength; 2 on levels 5 and 10, 3 on 15 and 20) arrive together as a team. */
 const campSquad=n=>n%5===0;
 /* SINGLE PLAYER IS TUNED SEPARATELY FROM VERSUS.
    CBR is the campaign's own copy of the bot brains (taken from the Versus brains when the game loads). Edit CBR / CAMP_LV to change Single Player;

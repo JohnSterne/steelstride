@@ -310,7 +310,7 @@ function wrapText(txt,x,y,maxW,lh,col){
 function campBanner(){
   const n=camp.lv;
   if(state==='intro'){const nw=campNewWeapons(n),f=CAMP_FOES[n-1];
-    banner('Level '+n+(campSquad(n)?' - squad':''),(campSquad(n)?'3 weaker enemies together  -  ':'')+f+(f>1?' enemies':' enemy')+'  -  weapon strength '+Math.round(campDmg(n)*100)+'%',nw.length?'New weapon unlocked: '+nw.map(i=>WEAPONS[i].name).join(', '):n<3?(n<2?'Main gun only this level':'Main gun and tactical this level'):'Esc abandons the run');return true;}
+    banner('Level '+n+(campSquad(n)?' - squad':''),(campSquad(n)?CAMP_FOES[n-1]+' weaker enemies together  -  ':'')+f+(f>1?' enemies':' enemy')+'  -  weapon strength '+Math.round(campDmg(n)*100)+'%',nw.length?'New weapon unlocked: '+nw.map(i=>WEAPONS[i].name).join(', '):n<3?(n<2?'Main gun only this level':'Main gun and tactical this level'):'Esc abandons the run');return true;}
   if(state==='clear'&&stateT>25){banner(roundWinner===0?'Level cleared!':'Draw',roundWinner===0&&n%5===0&&n<CAMP_N?'Bonus life awarded':'','');return true;}
   if(state==='dead'&&stateT>20){banner('Mech destroyed',camp.lives>1?'Lives left: '+(camp.lives-1):'No lives left','');return true;}
   if(state==='win'){banner(matchWon?'Campaign complete!':'Game over',matchWon?'All '+CAMP_N+' levels cleared  -  '+camp.deaths+' mechs lost':'Reached level '+n+' of '+CAMP_N,'Click to return to the menu');return true;}
