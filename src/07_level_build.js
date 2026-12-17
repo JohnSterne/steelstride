@@ -1,6 +1,7 @@
 /* ---------- level build ---------- */
-function loadLevel(idx,th){
-  const rows=LAY[idx%LAY.length];grid=[];eSpots=[];
+function loadLevel(idx,th){buildLevel(LAY[idx%LAY.length],th);}
+function buildLevel(rows,th){
+  grid=[];eSpots=[];
   for(let r=0;r<ROWS;r++){grid.push([]);for(let c=0;c<COLS;c++){
     if(r===0||c===0||r===ROWS-1||c===COLS-1){grid[r].push(3);continue;}
     const ch=(rows[r-1]||'')[c-1]||'.';let v=0;

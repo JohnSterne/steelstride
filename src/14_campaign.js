@@ -25,9 +25,9 @@ const campSquad=n=>n%5===0;
    CBR is the campaign's own copy of the bot brains (taken from the Versus brains when the game loads). Edit CBR / CAMP_LV to change Single Player;
    Versus keeps reading BR and never sees any of this.
    CAMP_LV[n-1] = per-level enemy settings:  dmg = weapon strength, cd = firing cooldown multiplier (1 = same as Versus, above 1 = slower, below 1 = faster),
-   hp = armour multiplier, brain = 'classic' (the Default bot), a personality name, or null for a random personality. */
+   hp = armour multiplier, map = the level's own layout (CAMP_MAPS), name, brain = 'classic' (the Default bot), a personality name, or null for a random personality. */
 const CBR={};for(const k in BR)CBR[k]=Object.assign({},BR[k]);
-const CAMP_LV=Array.from({length:CAMP_N},(_,i)=>{const n=i+1;return {dmg:(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1),cd:1,hp:n===1?.5:1,brain:n<=3?'classic':null};});   /* level 1 enemy has half armour so the opener is quick */
+const CAMP_LV=Array.from({length:CAMP_N},(_,i)=>{const n=i+1;return {dmg:(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1),cd:1,hp:n===1?.5:1,brain:n<=3?'classic':null,map:CAMP_MAPS[i],name:CAMP_NAMES[i]};});   /* level 1 enemy has half armour so the opener is quick */
 const campCd=n=>CAMP_LV[n-1].cd;
 const campDmg=n=>CAMP_LV[n-1].dmg;
 function campFixSel(lv){for(let t=0;t<3;t++)if(!wUnlocked(sel[t],lv)){for(let i=t*3;i<t*3+3;i++)if(wUnlocked(i,lv)){sel[t]=i;break;}}}
@@ -48,7 +48,7 @@ function startCampaign(lv){
 }
 function startMission(){
   const n=camp.lv,pick=a=>a[rand()*a.length|0];
-  loadLevel(n-1,((n-1)/2|0)%3);
+  buildLevel(CAMP_LV[n-1].map,((n-1)/2|0)%3);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;stall=0;stallSig=0;
   hasHuman=!campBot;manual=false;roundWinner=-1;
   slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
