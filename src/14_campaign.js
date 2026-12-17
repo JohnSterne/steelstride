@@ -12,7 +12,7 @@ const campD=n=>(n-1)/(CAMP_N-1);
    Difficulty comes from how many there are and from their weapon strength. */
 const CAMP_T={heal:30};   /* armour repaired per kill */
 /* weapons available follow the level you are about to play, not your furthest level */
-const campLevelNow=()=>camp&&camp.prep?camp.lv:Math.min(campStart,campBest);
+const campLevelNow=()=>camp&&camp.prep?camp.lv:campStart;
 const wUnlocked=(i,lv)=>UNL[i]<=(lv===undefined?campLevelNow():lv);
 const campNewWeapons=n=>n>1?UNL.map((u,i)=>u===n?i:-1).filter(i=>i>=0):[];
 /* weapon slots in play: level 1 main gun only, level 2 adds the tactical, level 3 on all three (enemies too) */
@@ -48,7 +48,7 @@ function startCampaign(lv){
 }
 function startMission(){
   const n=camp.lv,pick=a=>a[rand()*a.length|0];
-  buildLevel(CAMP_LV[n-1].map,((n-1)/2|0)%3);
+  buildLevel(CAMP_LV[n-1].map,n<=7?0:n<=14?2:1);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;stall=0;stallSig=0;
   hasHuman=!campBot;manual=false;roundWinner=-1;
   slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
@@ -102,6 +102,6 @@ function campEnd(){
   }
 }
 function confirmStart(){
-  if(mode==='sp'){if(camp&&camp.prep){camp.prep=false;startMission();}else startCampaign(Math.min(campStart,campBest));}
+  if(mode==='sp'){if(camp&&camp.prep){camp.prep=false;startMission();}else startCampaign(campStart);}
   else confirmLoadout();
 }

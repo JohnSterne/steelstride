@@ -269,9 +269,9 @@ function drawLoadout(){
   ctx.fillStyle='rgba(255,255,255,.06)';rr(ctx,px-14,py-10,300,270,12);ctx.fill();
   if(tu.w>=0)tutDraw(px+11,py,250);
   if(sp){
-  {const lv=prep?camp.lv:Math.min(campStart,campBest);
+  {const lv=prep?camp.lv:campStart;
    outlined(prep?'Next: level '+lv+' of '+CAMP_N:'Start at level',px,437,16,'#fff4d6','left');
-   if(!prep){for(let i=0;i<2;i++){const r=OPPB[i],hh=inRect(mx,my,r),off=i?campStart>=campBest:campStart<=1;ctx.globalAlpha=off?.3:1;ctx.fillStyle=hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 20px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d6';ctx.fillText(i?'+':'-',r.x+r.w/2,r.y+r.h/2+1);ctx.globalAlpha=1;}
+   if(!prep){for(let i=0;i<2;i++){const r=OPPB[i],hh=inRect(mx,my,r),off=i?campStart>=CAMP_N:campStart<=1;ctx.globalAlpha=off?.3:1;ctx.fillStyle=hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 20px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d6';ctx.fillText(i?'+':'-',r.x+r.w/2,r.y+r.h/2+1);ctx.globalAlpha=1;}
     ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd45a';ctx.fillText(String(lv),OPPB[0].x+OPPB[0].w+27,OPPB[0].y+OPPB[0].h/2+1);}
    outlined((campSquad(lv)?'Squad level: ':'Level '+lv+': ')+CAMP_FOES[lv-1]+(CAMP_FOES[lv-1]>1?' enemies':' enemy'),px,479,16,'#fff4d6','left');
    outlined('Enemy weapon strength '+Math.round(campDmg(lv)*100)+'%',px,503,13,'#d8c7a0','left');
@@ -294,7 +294,7 @@ function drawLoadout(){
   outlined(seatCPU.slice(0,nP).every(v=>v)?'All CPU - you will just watch the match':'One human seat at a time (Human / CPU)',px,553,12,'#d8c7a0','left');
   if(nP>4)outlined('Seats 5+ are always CPU',px,567,11,'#d8c7a0','left');
   }
-  if(sp)drawThreat(prep?camp.lv:Math.min(campStart,campBest));
+  if(sp)drawThreat(prep?camp.lv:campStart);
   else{const sum='Left click: '+WEAPONS[sel[0]].name+'    Right click: '+WEAPONS[sel[1]].name+'    Shift: '+WEAPONS[sel[2]].name;
   outlined(sum,320,545,15,'#f3e6c4');}
   const hb=inRect(mx,my,BTN);

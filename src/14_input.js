@@ -31,7 +31,7 @@ cv.addEventListener('pointerdown',e=>{
     const prep=!!(camp&&camp.prep);
     for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i))){if(mode==='sp'&&!campCellOpen(i))return;sel[i/3|0]=i;tone(520,.05,'triangle',.04);return;}
     if(mode==='sp'){
-      if(!prep)for(let i=0;i<2;i++)if(inRect(mx,my,OPPB[i])){campStart=Math.max(1,Math.min(campBest,campStart+(i?1:-1)));campFixSel();tone(520,.05,'triangle',.04);return;}
+      if(!prep)for(let i=0;i<2;i++)if(inRect(mx,my,OPPB[i])){campStart=Math.max(1,Math.min(CAMP_N,campStart+(i?1:-1)));campFixSel();tone(520,.05,'triangle',.04);return;}
       if(inRect(mx,my,BTN))confirmStart();return;
     }
     for(let i=0;i<2;i++)if(inRect(mx,my,OPPB[i])){nP=Math.max(2,Math.min(MAXP,nP+(i?1:-1)));tone(520,.05,'triangle',.04);return;}
