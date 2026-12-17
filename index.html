@@ -57,7 +57,7 @@ const MINE_BLINK=120,MINE_SINK=60,MINE_ARM=MINE_BLINK+MINE_SINK;   /* a landed m
 const RESERVE_SLOW=3; /* main guns at 0 ammo keep firing, but this many times slower */
 const WEAPONS=[
  {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, reserve:true,desc:'Balanced fire rate and damage. Reliable all-rounder. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
- {name:'Beam Cannon',  tier:0,mount:'armL',ammo:40,cd:42,use:1,kind:'bolt',sa:3,dmg:14,spd:13,col:'#ff5a5a',len:24,reserve:true,desc:'Slow fire rate, heavy damage. Fast red bolt from the left arm. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
+ {name:'Beam Cannon',  tier:0,mount:'armL',ammo:40,cd:42,use:1,kind:'bolt',sa:5,dmg:14,spd:13,col:'#ff5a5a',len:24,reserve:true,desc:'Slow fire rate, heavy damage. Fast red bolt from the left arm. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
  {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#ffe14a',ol:'#4a2a00',len:8,wd:3,spread:.05,reserve:true,desc:'Very rapid fire with low damage per hit. Lots of ammo. Main guns never run dry: at 0 ammo it keeps firing at 1/3 of its normal rate.'},
  {name:'Swarm Rockets',tier:1,mount:'shoulders',ammo:20,cd:48,use:1,kind:'rocket',dmg:9,blast:30,spd:5.6,desc:'A rocket from each shoulder. Straight flight, no homing. Blasts crack and break blocks.'},
  {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and melts through blocks in a second or two.'},
@@ -474,17 +474,18 @@ function leadAngle(e,k,spd){
   return Math.atan2(ty-e.y,tx-e.x);
 }
 /* AI brains. 'classic' is the frozen original rival AI; every other brain only adds skills on top of it. */
+const BOT_CD=1.1;   /* the one bot fire-rate setting: every weapon cooldown x1.1 (plus 0-9 ticks of jitter). Same for every personality; only Single Player adjusts it per level (m.cdMod). */
 const BR={
-  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,cdMul:1.7,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
+  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
 };
 function mkBrain(name,o){BR[name]=Object.assign({},BR.classic,{name},o);return BR[name];}
 /* Watch-mode personalities, tuned from 1000+ duel simulations (see ai_sim notes). Only used when every seat is a bot. */
 const SKILLS={dashDodge:true,dashCover:true,dashEngage:true,mineLayer:true,mineBias:true,mineD:380,volley:true,volleyWin:70};
-mkBrain('Sniper', Object.assign({label:'Sniper', cdMul:1.1,near:230,far:420},SKILLS));
-mkBrain('Sapper', Object.assign({label:'Sapper', cdMul:1.1,near:230,far:420,breakAfter:60},SKILLS));
-mkBrain('Ghost',  Object.assign({label:'Ghost',  cdMul:1.1,near:230,far:420,breakAfter:60,retreat:true},SKILLS));
-mkBrain('Charger',Object.assign({label:'Charger',cdMul:1.1,near:230,far:420,breakAfter:60,dashFlame:true},SKILLS));
-BR.classic.label='Classic';
+mkBrain('Sniper', Object.assign({label:'Sniper', near:230,far:420},SKILLS));
+mkBrain('Sapper', Object.assign({label:'Sapper', near:230,far:420,breakAfter:60},SKILLS));
+mkBrain('Ghost',  Object.assign({label:'Ghost',  near:230,far:420,breakAfter:60,retreat:true},SKILLS));
+mkBrain('Charger',Object.assign({label:'Charger',near:50,far:150,breakAfter:60,dashFlame:true},SKILLS));
+BR.classic.label='Default';
 const PERSONAS=['classic','Sniper','Sapper','Ghost','Charger'];
 /* Anti-standoff: after 15 s with no damage and no shots, every bot hunts - closes in and breaks walls. */
 mkBrain('hunter',{push:0,breakAfter:0,near:120,far:240,label:'Hunter'});
@@ -556,10 +557,10 @@ function aiMech(e){
   if(engage){pdA=leadAngle(e,thr,bw.spd);e.tor=turn(e.tor,pdA,.1);}
   else e.tor=turn(e.tor,a+e.aimErr,.032);
   if(e.t<=0){e.t=60+rand()*90|0;e.strafe=rand()<.5?1:-1;e.aimErr=(rand()-.5)*.14;}
-  /* Flame: a bot holds its flame back until the heavy weapon is spent, the round is late (20 s), or an enemy is rushing it. */
+  /* Flame: a bot holds its flame back until its heavy weapon is spent. */
   e.rt=(e.rt|0)+1;if(e.cpT===P&&e.cpD!==undefined)e.cs=(e.cs||0)*.9+(e.cpD-d)*.1;else e.cs=0;e.cpT=P;e.cpD=d;
-  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&(e.am[2]<=0||e.rt>1200||(d<320&&e.cs>1)),near=flamer?70:B.near;
-  let want=d>B.far?a:d<near?a+Math.PI:a+e.strafe*Math.PI/2;
+  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&e.am[2]<=0,near=flamer?38:B.near,far=flamer?55:B.far;   /* heavy weapon spent and flame left: rush right up to the enemy (stay 38-55 px, bodies touch at 30); otherwise normal */
+  let want=d>far?a:d<near?a+Math.PI:a+e.strafe*Math.PI/2;
   if(thr&&thr.type==='lob'&&Math.hypot(thr.tx-e.x,thr.ty-e.y)<80)want=Math.atan2(e.y-thr.ty,e.x-thr.tx);
   if(seekerAlert(e)){
     if(B.retreat){
@@ -631,7 +632,7 @@ function aiMech(e){
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
       case 'arcbolt':fire=pcond&&e.pc>=SAFE;chg=SAFE;break;
     }
-    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
+    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);e.cdE[i]=Math.round((w.cd*BOT_CD*(e.cdMod||1)+(rand()*10|0))*sl)+owed;volley=true;}
     else if(!early)e.cdE[i]=0;
   };
   for(let i=0;i<3;i++){if(--e.cdE[i]>0)continue;trySlot(i,false);}
@@ -747,10 +748,10 @@ function outlined(txt,x,y,size,fill,align){
   ctx.lineWidth=Math.max(3,size/7);ctx.strokeStyle='rgba(40,20,0,.85)';ctx.lineJoin='round';ctx.strokeText(txt,x,y);ctx.fillStyle=fill||'#fff4d6';ctx.fillText(txt,x,y);
 }
 /* AI personality colours (classic is the grey one) */
-const AICOL={Classic:'#d0d0d0',Sniper:'#4fb3ff',Sapper:'#ffa530',Ghost:'#b98aff',Charger:'#ff5a4a'};
+const AICOL={Default:'#d0d0d0',Sniper:'#4fb3ff',Sapper:'#ffa530',Ghost:'#b98aff',Charger:'#ff5a4a'};
 /* look only - hit boxes and stats are unchanged */
-const AIDES={Classic:7,Sniper:6,Sapper:11,Ghost:8,Charger:5};   /* Warden, Striker, Bulwark, Phantom, Tank */
-const AIBODY={Classic:'#d8b45a',Sniper:'#2f6fd0',Sapper:'#1f9a8a',Ghost:'#5b3d8f',Charger:'#c2492f'};
+const AIDES={Default:7,Sniper:6,Sapper:11,Ghost:8,Charger:5};   /* Warden, Striker, Bulwark, Phantom, Tank */
+const AIBODY={Default:'#d8b45a',Sniper:'#2f6fd0',Sapper:'#1f9a8a',Ghost:'#5b3d8f',Charger:'#c2492f'};
 const aiCol=m=>m.ai&&m.brain?AICOL[m.brain.label]:null;
 /* chassis designs: body w/h, shoulder pod size, arm length */
 const DESIGNS=[{n:'Standard',bw:28,bh:24,pw:17,ph:10,al:22},{n:'Heavy',bw:34,bh:28,pw:20,ph:13,al:20},{n:'Scout',bw:22,bh:18,pw:12,ph:7,al:24},{n:'Lancer',bw:24,bh:20,pw:14,ph:8,al:32},{n:'Brawler',bw:32,bh:26,pw:22,ph:14,al:16},
@@ -1112,6 +1113,8 @@ const campCellOpen=i=>wUnlocked(i)&&(i/3|0)<campSlotsOn(campLevelNow());
 /* Enemies are the Versus bots with one change: their weapon strength (damage) climbs linearly from 30% at level 1 to 100% at level 20.
    Every 5th level is a squad level: 3 weaker enemies (60% of that level's strength) arrive together as a team. */
 const campSquad=n=>n%5===0;
+/* Per-level enemy tuning (Single Player only; Versus never reads these). campCd: multiplier on the bots' firing cooldown, 1 = same as Versus, above 1 = slower, below 1 = faster. */
+const campCd=n=>1;
 const campDmg=n=>(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1);
 function campFixSel(lv){for(let t=0;t<3;t++)if(!wUnlocked(sel[t],lv)){for(let i=t*3;i<t*3+3;i++)if(wUnlocked(i,lv)){sel[t]=i;break;}}}
 /* The enemies for a level are rolled once, so the weapon select screen can say what is coming and the level then plays exactly that. */
@@ -1119,7 +1122,7 @@ let campPlan=null;
 const campRoster=n=>Array.from({length:CAMP_FOES[n-1]},()=>({slots:[rand()*3|0,3+(rand()*3|0),6+(rand()*3|0)],brain:n<=3?'classic':PERSONAS[rand()*PERSONAS.length|0]}));   /* levels 1-3: classic AI only */
 const campPlanFor=n=>{if(!campPlan||campPlan.lv!==n)campPlan={lv:n,roster:campRoster(n)};return campPlan;};
 const THREATS={
-  classic:{name:'Classic',col:'#d0d0d0',txt:'Slow, no dashes or mines'},
+  classic:{name:'Default',col:'#d0d0d0',txt:'No dashes or mines'},
   Sniper:{name:'Sniper',col:'#4fb3ff',txt:'Long range, dodges, mines'},
   Sapper:{name:'Sapper',col:'#ffa530',txt:'Sniper + breaks walls'},
   Ghost:{name:'Ghost',col:'#b98aff',txt:'Evades seekers, breaks walls'},
@@ -1159,7 +1162,7 @@ function spawnFoe(i){
   const ro=campPlanFor(n).roster[i];
   m.slots=ro.slots.slice();m.am=m.slots.map((k,j)=>j<campSlotsOn(n)?WEAPONS[k].ammo:0);m.brain=BR[ro.brain];
   m.legA=m.tor=Math.atan2(p.y-sp.y,p.x-sp.x);
-  m.dmgMul=campDmg(n);
+  m.dmgMul=campDmg(n);m.cdMod=campCd(n);
   if(n===1)m.hp=m.maxhp=50;   /* level 1 enemy has half armour so the opener is quick */
   mechs.push(m);
 }
@@ -1452,11 +1455,11 @@ const TUTS=[
  [{len:340,cap:[[0,'Lobbed in an arc, left where it lands'],[70,'It blinks for 2 seconds...'],[170,'...sinks underground for 1 more...'],[232,'Armed: blows when an enemy steps on it']],init(){tutLevel([]);tutMechs(330,650);},
    step(n){tuFace();if(n===25)tuFire(tu.a,5,160);if(n>=150)tuMove(tu.b,500,TUTY);}}],
  [{len:280,cap:[[0,'Flies straight for 2 tiles, then locks on'],[70,'...and arcs over walls to its target']],init(){tutLevel(tcol(12,3,12));tutMechs(330,640);},step(n){tuFace();if(n===20||n===70)tuFire(tu.a,6);}},
-  {len:300,cap:[[0,'Seekers lock on and chase'],[45,'But they can be shot down in mid-air'],[105,'Beam 2 hits, Autocannon 2, Chain Gun 3'],[165,'Ones that get through hit for 26']],init(){tutLevel([]);tutMechs(330,640);},
+  {len:300,cap:[[0,'Seekers lock on and chase'],[45,'But they can be shot down in mid-air'],[105,'Beam: 1 hit. Autocannon: 2. Chain Gun: 3'],[165,'Ones that get through hit for 26']],init(){tutLevel([]);tutMechs(330,640);},
    step(n){tuFace();if(n===20){tuFire(tu.a,6);tu.m1=projs[projs.length-1];}if(n===150)tuFire(tu.a,6);const k=tu.m1;if(k&&!k.dead&&n>=40&&n%8===0){tuShootDown(tu.b,1,k);}}}],
  [{len:260,cap:[[0,'Hold to charge: longer hold, farther shot'],[45,'The shell arcs over walls'],[155,'Landing blast: 38 damage']],init(){tutLevel([...tcol(11,5,10),...tcol(12,5,10)]);tutMechs(330,640);},
    step(n){tuFace();tu.chg=tchg(n);if(n===30||n===130)tuFire(tu.a,7,28.6);}},
-  {len:300,cap:[[0,'Rail Lance shells can be shot down'],[70,'Beam and Autocannon need 2 hits, Chain Gun 3'],[160,'A shell that lands hits for 38']],init(){tutLevel([]);tutMechs(330,640);},
+  {len:300,cap:[[0,'Rail Lance shells can be shot down'],[70,'Beam: 1 hit. Autocannon: 2. Chain Gun: 3'],[160,'A shell that lands hits for 38']],init(){tutLevel([]);tutMechs(330,640);},
    step(n){tuFace();tu.chg=tchg(n);if(n===30){tuFire(tu.a,7,28.6);tu.m1=projs[projs.length-1];}if(n===150)tuFire(tu.a,7,28.6);const k=tu.m1;if(k&&!k.dead&&n>=31&&n<110&&n%3===0){tuShootDown(tu.b,1,k);}}}],
  [{len:270,cap:[[0,'Hold to charge: more charge, more damage'],[45,'Phases through walls up to 3 tiles thick'],[85,'...and splinters into 3 shards beyond']],init(){tutLevel([...tcol(11,5,11),...tcol(12,5,11),...tcol(13,5,11)]);tutMechs(330,650);},
    step(n){tuFace();tu.chg=n<30?n*2:(n>=110&&n<140?(n-110)*2:0);if(n===30||n===140)tuFire(tu.a,8,SAFE);}},
