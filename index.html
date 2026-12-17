@@ -476,7 +476,7 @@ function leadAngle(e,k,spd){
 /* AI brains. 'classic' is the frozen original rival AI; every other brain only adds skills on top of it. */
 const BOT_CD=1.1;   /* the one bot fire-rate setting: every weapon cooldown x1.1 (plus 0-9 ticks of jitter). Same for every personality; only Single Player adjusts it per level (m.cdMod). */
 const BR={
-  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
+  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,push:null,rush:true,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
 };
 function mkBrain(name,o){BR[name]=Object.assign({},BR.classic,{name},o);return BR[name];}
 /* Watch-mode personalities, tuned from 1000+ duel simulations (see ai_sim notes). Only used when every seat is a bot. */
@@ -546,7 +546,7 @@ function wallAhead(e){
 function aiMech(e){
   if(tutSim)return;
   const P=nearestFoe(e.x,e.y,e.team);if(!P)return;
-  const B=stall>900?BR.hunter:(e.brain||BR.classic),lim=true;
+  const B=stall>900?(e.cmp?CBR.hunter:BR.hunter):(e.brain||BR.classic),lim=true;
   e.t--;
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
   const thr=findThreat(e),bw=WEAPONS[e.slots[0]];
@@ -559,7 +559,7 @@ function aiMech(e){
   if(e.t<=0){e.t=60+rand()*90|0;e.strafe=rand()<.5?1:-1;e.aimErr=(rand()-.5)*.14;}
   /* Flame: a bot holds its flame back until its heavy weapon is spent. */
   e.rt=(e.rt|0)+1;if(e.cpT===P&&e.cpD!==undefined)e.cs=(e.cs||0)*.9+(e.cpD-d)*.1;else e.cs=0;e.cpT=P;e.cpD=d;
-  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&e.am[2]<=0,near=flamer?38:B.near,far=flamer?55:B.far;   /* heavy weapon spent and flame left: rush right up to the enemy (stay 38-55 px, bodies touch at 30); otherwise normal */
+  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&e.am[2]<=0&&B.rush,near=flamer?38:B.near,far=flamer?55:B.far;   /* heavy weapon spent and flame left: rush right up to the enemy (stay 38-55 px, bodies touch at 30); otherwise normal */
   let want=d>far?a:d<near?a+Math.PI:a+e.strafe*Math.PI/2;
   if(thr&&thr.type==='lob'&&Math.hypot(thr.tx-e.x,thr.ty-e.y)<80)want=Math.atan2(e.y-thr.ty,e.x-thr.tx);
   if(seekerAlert(e)){
@@ -1113,13 +1113,19 @@ const campCellOpen=i=>wUnlocked(i)&&(i/3|0)<campSlotsOn(campLevelNow());
 /* Enemies are the Versus bots with one change: their weapon strength (damage) climbs linearly from 30% at level 1 to 100% at level 20.
    Every 5th level is a squad level: 3 weaker enemies (60% of that level's strength) arrive together as a team. */
 const campSquad=n=>n%5===0;
-/* Per-level enemy tuning (Single Player only; Versus never reads these). campCd: multiplier on the bots' firing cooldown, 1 = same as Versus, above 1 = slower, below 1 = faster. */
-const campCd=n=>1;
-const campDmg=n=>(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1);
+/* SINGLE PLAYER IS TUNED SEPARATELY FROM VERSUS.
+   CBR is the campaign's own copy of the bot brains (taken from the Versus brains when the game loads). Edit CBR / CAMP_LV to change Single Player;
+   Versus keeps reading BR and never sees any of this.
+   CAMP_LV[n-1] = per-level enemy settings:  dmg = weapon strength, cd = firing cooldown multiplier (1 = same as Versus, above 1 = slower, below 1 = faster),
+   hp = armour multiplier, brain = 'classic' (the Default bot), a personality name, or null for a random personality. */
+const CBR={};for(const k in BR)CBR[k]=Object.assign({},BR[k]);
+const CAMP_LV=Array.from({length:CAMP_N},(_,i)=>{const n=i+1;return {dmg:(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1),cd:1,hp:n===1?.5:1,brain:n<=3?'classic':null};});   /* level 1 enemy has half armour so the opener is quick */
+const campCd=n=>CAMP_LV[n-1].cd;
+const campDmg=n=>CAMP_LV[n-1].dmg;
 function campFixSel(lv){for(let t=0;t<3;t++)if(!wUnlocked(sel[t],lv)){for(let i=t*3;i<t*3+3;i++)if(wUnlocked(i,lv)){sel[t]=i;break;}}}
 /* The enemies for a level are rolled once, so the weapon select screen can say what is coming and the level then plays exactly that. */
 let campPlan=null;
-const campRoster=n=>Array.from({length:CAMP_FOES[n-1]},()=>({slots:[rand()*3|0,3+(rand()*3|0),6+(rand()*3|0)],brain:n<=3?'classic':PERSONAS[rand()*PERSONAS.length|0]}));   /* levels 1-3: classic AI only */
+const campRoster=n=>Array.from({length:CAMP_FOES[n-1]},()=>({slots:[rand()*3|0,3+(rand()*3|0),6+(rand()*3|0)],brain:CAMP_LV[n-1].brain||PERSONAS[rand()*PERSONAS.length|0]}));
 const campPlanFor=n=>{if(!campPlan||campPlan.lv!==n)campPlan={lv:n,roster:campRoster(n)};return campPlan;};
 const THREATS={
   classic:{name:'Default',col:'#d0d0d0',txt:'No dashes or mines'},
@@ -1140,7 +1146,7 @@ function startMission(){
   slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
   const so=campSlotsOn(n);for(let i=so;i<3;i++)ammo[i]=0;
   const p=makeMech(pStart.x,pStart.y,0,campBot);
-  p.slots=slotW.slice();p.am=p.slots.map((k,j)=>j<so?WEAPONS[k].ammo:0);p.brain=BR[campBotBrain]||BR.classic;
+  p.slots=slotW.slice();p.am=p.slots.map((k,j)=>j<so?WEAPONS[k].ammo:0);p.brain=CBR[campBotBrain]||CBR.classic;
   p.legA=p.tor=Math.atan2(H/2-p.y,W/2-p.x);
   mechs.push(p);player=p;
   camp.total=CAMP_FOES[n-1];
@@ -1160,10 +1166,9 @@ function spawnFoe(i){
   if(!sp)sp={x:W-90,y:90+(i%8)*60};
   const m=makeMech(sp.x,sp.y,1,true);
   const ro=campPlanFor(n).roster[i];
-  m.slots=ro.slots.slice();m.am=m.slots.map((k,j)=>j<campSlotsOn(n)?WEAPONS[k].ammo:0);m.brain=BR[ro.brain];
+  m.slots=ro.slots.slice();m.am=m.slots.map((k,j)=>j<campSlotsOn(n)?WEAPONS[k].ammo:0);m.brain=CBR[ro.brain];m.cmp=true;
   m.legA=m.tor=Math.atan2(p.y-sp.y,p.x-sp.x);
-  m.dmgMul=campDmg(n);m.cdMod=campCd(n);
-  if(n===1)m.hp=m.maxhp=50;   /* level 1 enemy has half armour so the opener is quick */
+  m.dmgMul=campDmg(n);m.cdMod=campCd(n);m.hp=m.maxhp=Math.round(100*CAMP_LV[n-1].hp);
   mechs.push(m);
 }
 const campLeft=()=>mechs.filter(m=>m.alive&&m.team===1).length;
