@@ -48,7 +48,7 @@ function leadAngle(e,k,spd){
 /* AI brains. 'classic' is the frozen original rival AI; every other brain only adds skills on top of it. */
 const BOT_CD=1.1;   /* the one bot fire-rate setting: every weapon cooldown x1.1 (plus 0-9 ticks of jitter). Same for every personality; only Single Player adjusts it per level (m.cdMod). */
 const BR={
-  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
+  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,push:null,rush:true,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
 };
 function mkBrain(name,o){BR[name]=Object.assign({},BR.classic,{name},o);return BR[name];}
 /* Watch-mode personalities, tuned from 1000+ duel simulations (see ai_sim notes). Only used when every seat is a bot. */
@@ -118,7 +118,7 @@ function wallAhead(e){
 function aiMech(e){
   if(tutSim)return;
   const P=nearestFoe(e.x,e.y,e.team);if(!P)return;
-  const B=stall>900?BR.hunter:(e.brain||BR.classic),lim=true;
+  const B=stall>900?(e.cmp?CBR.hunter:BR.hunter):(e.brain||BR.classic),lim=true;
   e.t--;
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
   const thr=findThreat(e),bw=WEAPONS[e.slots[0]];
@@ -131,7 +131,7 @@ function aiMech(e){
   if(e.t<=0){e.t=60+rand()*90|0;e.strafe=rand()<.5?1:-1;e.aimErr=(rand()-.5)*.14;}
   /* Flame: a bot holds its flame back until its heavy weapon is spent. */
   e.rt=(e.rt|0)+1;if(e.cpT===P&&e.cpD!==undefined)e.cs=(e.cs||0)*.9+(e.cpD-d)*.1;else e.cs=0;e.cpT=P;e.cpD=d;
-  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&e.am[2]<=0,near=flamer?38:B.near,far=flamer?55:B.far;   /* heavy weapon spent and flame left: rush right up to the enemy (stay 38-55 px, bodies touch at 30); otherwise normal */
+  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&e.am[2]<=0&&B.rush,near=flamer?38:B.near,far=flamer?55:B.far;   /* heavy weapon spent and flame left: rush right up to the enemy (stay 38-55 px, bodies touch at 30); otherwise normal */
   let want=d>far?a:d<near?a+Math.PI:a+e.strafe*Math.PI/2;
   if(thr&&thr.type==='lob'&&Math.hypot(thr.tx-e.x,thr.ty-e.y)<80)want=Math.atan2(e.y-thr.ty,e.x-thr.tx);
   if(seekerAlert(e)){

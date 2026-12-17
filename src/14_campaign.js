@@ -21,13 +21,19 @@ const campCellOpen=i=>wUnlocked(i)&&(i/3|0)<campSlotsOn(campLevelNow());
 /* Enemies are the Versus bots with one change: their weapon strength (damage) climbs linearly from 30% at level 1 to 100% at level 20.
    Every 5th level is a squad level: 3 weaker enemies (60% of that level's strength) arrive together as a team. */
 const campSquad=n=>n%5===0;
-/* Per-level enemy tuning (Single Player only; Versus never reads these). campCd: multiplier on the bots' firing cooldown, 1 = same as Versus, above 1 = slower, below 1 = faster. */
-const campCd=n=>1;
-const campDmg=n=>(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1);
+/* SINGLE PLAYER IS TUNED SEPARATELY FROM VERSUS.
+   CBR is the campaign's own copy of the bot brains (taken from the Versus brains when the game loads). Edit CBR / CAMP_LV to change Single Player;
+   Versus keeps reading BR and never sees any of this.
+   CAMP_LV[n-1] = per-level enemy settings:  dmg = weapon strength, cd = firing cooldown multiplier (1 = same as Versus, above 1 = slower, below 1 = faster),
+   hp = armour multiplier, brain = 'classic' (the Default bot), a personality name, or null for a random personality. */
+const CBR={};for(const k in BR)CBR[k]=Object.assign({},BR[k]);
+const CAMP_LV=Array.from({length:CAMP_N},(_,i)=>{const n=i+1;return {dmg:(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1),cd:1,hp:n===1?.5:1,brain:n<=3?'classic':null};});   /* level 1 enemy has half armour so the opener is quick */
+const campCd=n=>CAMP_LV[n-1].cd;
+const campDmg=n=>CAMP_LV[n-1].dmg;
 function campFixSel(lv){for(let t=0;t<3;t++)if(!wUnlocked(sel[t],lv)){for(let i=t*3;i<t*3+3;i++)if(wUnlocked(i,lv)){sel[t]=i;break;}}}
 /* The enemies for a level are rolled once, so the weapon select screen can say what is coming and the level then plays exactly that. */
 let campPlan=null;
-const campRoster=n=>Array.from({length:CAMP_FOES[n-1]},()=>({slots:[rand()*3|0,3+(rand()*3|0),6+(rand()*3|0)],brain:n<=3?'classic':PERSONAS[rand()*PERSONAS.length|0]}));   /* levels 1-3: classic AI only */
+const campRoster=n=>Array.from({length:CAMP_FOES[n-1]},()=>({slots:[rand()*3|0,3+(rand()*3|0),6+(rand()*3|0)],brain:CAMP_LV[n-1].brain||PERSONAS[rand()*PERSONAS.length|0]}));
 const campPlanFor=n=>{if(!campPlan||campPlan.lv!==n)campPlan={lv:n,roster:campRoster(n)};return campPlan;};
 const THREATS={
   classic:{name:'Default',col:'#d0d0d0',txt:'No dashes or mines'},
@@ -48,7 +54,7 @@ function startMission(){
   slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
   const so=campSlotsOn(n);for(let i=so;i<3;i++)ammo[i]=0;
   const p=makeMech(pStart.x,pStart.y,0,campBot);
-  p.slots=slotW.slice();p.am=p.slots.map((k,j)=>j<so?WEAPONS[k].ammo:0);p.brain=BR[campBotBrain]||BR.classic;
+  p.slots=slotW.slice();p.am=p.slots.map((k,j)=>j<so?WEAPONS[k].ammo:0);p.brain=CBR[campBotBrain]||CBR.classic;
   p.legA=p.tor=Math.atan2(H/2-p.y,W/2-p.x);
   mechs.push(p);player=p;
   camp.total=CAMP_FOES[n-1];
@@ -68,10 +74,9 @@ function spawnFoe(i){
   if(!sp)sp={x:W-90,y:90+(i%8)*60};
   const m=makeMech(sp.x,sp.y,1,true);
   const ro=campPlanFor(n).roster[i];
-  m.slots=ro.slots.slice();m.am=m.slots.map((k,j)=>j<campSlotsOn(n)?WEAPONS[k].ammo:0);m.brain=BR[ro.brain];
+  m.slots=ro.slots.slice();m.am=m.slots.map((k,j)=>j<campSlotsOn(n)?WEAPONS[k].ammo:0);m.brain=CBR[ro.brain];m.cmp=true;
   m.legA=m.tor=Math.atan2(p.y-sp.y,p.x-sp.x);
-  m.dmgMul=campDmg(n);m.cdMod=campCd(n);
-  if(n===1)m.hp=m.maxhp=50;   /* level 1 enemy has half armour so the opener is quick */
+  m.dmgMul=campDmg(n);m.cdMod=campCd(n);m.hp=m.maxhp=Math.round(100*CAMP_LV[n-1].hp);
   mechs.push(m);
 }
 const campLeft=()=>mechs.filter(m=>m.alive&&m.team===1).length;
