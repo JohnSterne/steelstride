@@ -46,17 +46,18 @@ function leadAngle(e,k,spd){
   return Math.atan2(ty-e.y,tx-e.x);
 }
 /* AI brains. 'classic' is the frozen original rival AI; every other brain only adds skills on top of it. */
+const BOT_CD=1.1;   /* the one bot fire-rate setting: every weapon cooldown x1.1 (plus 0-9 ticks of jitter). Same for every personality; only Single Player adjusts it per level (m.cdMod). */
 const BR={
-  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,cdMul:1.7,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
+  classic:{name:'classic',retreat:false,breakAfter:null,near:170,far:330,push:null,dashFlame:false,dashDodge:false,dashCover:false,dashEngage:false,mineLayer:false,mineBias:false,mineD:300,volley:false,volleyWin:70},
 };
 function mkBrain(name,o){BR[name]=Object.assign({},BR.classic,{name},o);return BR[name];}
 /* Watch-mode personalities, tuned from 1000+ duel simulations (see ai_sim notes). Only used when every seat is a bot. */
 const SKILLS={dashDodge:true,dashCover:true,dashEngage:true,mineLayer:true,mineBias:true,mineD:380,volley:true,volleyWin:70};
-mkBrain('Sniper', Object.assign({label:'Sniper', cdMul:1.1,near:230,far:420},SKILLS));
-mkBrain('Sapper', Object.assign({label:'Sapper', cdMul:1.1,near:230,far:420,breakAfter:60},SKILLS));
-mkBrain('Ghost',  Object.assign({label:'Ghost',  cdMul:1.1,near:230,far:420,breakAfter:60,retreat:true},SKILLS));
-mkBrain('Charger',Object.assign({label:'Charger',cdMul:1.1,near:230,far:420,breakAfter:60,dashFlame:true},SKILLS));
-BR.classic.label='Classic';
+mkBrain('Sniper', Object.assign({label:'Sniper', near:230,far:420},SKILLS));
+mkBrain('Sapper', Object.assign({label:'Sapper', near:230,far:420,breakAfter:60},SKILLS));
+mkBrain('Ghost',  Object.assign({label:'Ghost',  near:230,far:420,breakAfter:60,retreat:true},SKILLS));
+mkBrain('Charger',Object.assign({label:'Charger',near:50,far:150,breakAfter:60,dashFlame:true},SKILLS));
+BR.classic.label='Default';
 const PERSONAS=['classic','Sniper','Sapper','Ghost','Charger'];
 /* Anti-standoff: after 15 s with no damage and no shots, every bot hunts - closes in and breaks walls. */
 mkBrain('hunter',{push:0,breakAfter:0,near:120,far:240,label:'Hunter'});
@@ -128,10 +129,10 @@ function aiMech(e){
   if(engage){pdA=leadAngle(e,thr,bw.spd);e.tor=turn(e.tor,pdA,.1);}
   else e.tor=turn(e.tor,a+e.aimErr,.032);
   if(e.t<=0){e.t=60+rand()*90|0;e.strafe=rand()<.5?1:-1;e.aimErr=(rand()-.5)*.14;}
-  /* Flame: a bot holds its flame back until the heavy weapon is spent, the round is late (20 s), or an enemy is rushing it. */
+  /* Flame: a bot holds its flame back until its heavy weapon is spent. */
   e.rt=(e.rt|0)+1;if(e.cpT===P&&e.cpD!==undefined)e.cs=(e.cs||0)*.9+(e.cpD-d)*.1;else e.cs=0;e.cpT=P;e.cpD=d;
-  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&(e.am[2]<=0||e.rt>1200||(d<320&&e.cs>1)),near=flamer?70:B.near;
-  let want=d>B.far?a:d<near?a+Math.PI:a+e.strafe*Math.PI/2;
+  const fi=e.slots.indexOf(4),flamer=fi>=0&&(!lim||e.am[fi]>0)&&e.am[2]<=0,near=flamer?38:B.near,far=flamer?55:B.far;   /* heavy weapon spent and flame left: rush right up to the enemy (stay 38-55 px, bodies touch at 30); otherwise normal */
+  let want=d>far?a:d<near?a+Math.PI:a+e.strafe*Math.PI/2;
   if(thr&&thr.type==='lob'&&Math.hypot(thr.tx-e.x,thr.ty-e.y)<80)want=Math.atan2(e.y-thr.ty,e.x-thr.tx);
   if(seekerAlert(e)){
     if(B.retreat){
@@ -203,7 +204,7 @@ function aiMech(e){
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
       case 'arcbolt':fire=pcond&&e.pc>=SAFE;chg=SAFE;break;
     }
-    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
+    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);e.cdE[i]=Math.round((w.cd*BOT_CD*(e.cdMod||1)+(rand()*10|0))*sl)+owed;volley=true;}
     else if(!early)e.cdE[i]=0;
   };
   for(let i=0;i<3;i++){if(--e.cdE[i]>0)continue;trySlot(i,false);}

@@ -4,10 +4,10 @@ function outlined(txt,x,y,size,fill,align){
   ctx.lineWidth=Math.max(3,size/7);ctx.strokeStyle='rgba(40,20,0,.85)';ctx.lineJoin='round';ctx.strokeText(txt,x,y);ctx.fillStyle=fill||'#fff4d6';ctx.fillText(txt,x,y);
 }
 /* AI personality colours (classic is the grey one) */
-const AICOL={Classic:'#d0d0d0',Sniper:'#4fb3ff',Sapper:'#ffa530',Ghost:'#b98aff',Charger:'#ff5a4a'};
+const AICOL={Default:'#d0d0d0',Sniper:'#4fb3ff',Sapper:'#ffa530',Ghost:'#b98aff',Charger:'#ff5a4a'};
 /* look only - hit boxes and stats are unchanged */
-const AIDES={Classic:7,Sniper:6,Sapper:11,Ghost:8,Charger:5};   /* Warden, Striker, Bulwark, Phantom, Tank */
-const AIBODY={Classic:'#d8b45a',Sniper:'#2f6fd0',Sapper:'#1f9a8a',Ghost:'#5b3d8f',Charger:'#c2492f'};
+const AIDES={Default:7,Sniper:6,Sapper:11,Ghost:8,Charger:5};   /* Warden, Striker, Bulwark, Phantom, Tank */
+const AIBODY={Default:'#d8b45a',Sniper:'#2f6fd0',Sapper:'#1f9a8a',Ghost:'#5b3d8f',Charger:'#c2492f'};
 const aiCol=m=>m.ai&&m.brain?AICOL[m.brain.label]:null;
 /* chassis designs: body w/h, shoulder pod size, arm length */
 const DESIGNS=[{n:'Standard',bw:28,bh:24,pw:17,ph:10,al:22},{n:'Heavy',bw:34,bh:28,pw:20,ph:13,al:20},{n:'Scout',bw:22,bh:18,pw:12,ph:7,al:24},{n:'Lancer',bw:24,bh:20,pw:14,ph:8,al:32},{n:'Brawler',bw:32,bh:26,pw:22,ph:14,al:16},

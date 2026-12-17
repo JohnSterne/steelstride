@@ -5,7 +5,7 @@ const MINE_BLINK=120,MINE_SINK=60,MINE_ARM=MINE_BLINK+MINE_SINK;   /* a landed m
 const RESERVE_SLOW=3; /* main guns at 0 ammo keep firing, but this many times slower */
 const WEAPONS=[
  {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, reserve:true,desc:'Balanced fire rate and damage. Reliable all-rounder. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
- {name:'Beam Cannon',  tier:0,mount:'armL',ammo:40,cd:42,use:1,kind:'bolt',sa:3,dmg:14,spd:13,col:'#ff5a5a',len:24,reserve:true,desc:'Slow fire rate, heavy damage. Fast red bolt from the left arm. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
+ {name:'Beam Cannon',  tier:0,mount:'armL',ammo:40,cd:42,use:1,kind:'bolt',sa:5,dmg:14,spd:13,col:'#ff5a5a',len:24,reserve:true,desc:'Slow fire rate, heavy damage. Fast red bolt from the left arm. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
  {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#ffe14a',ol:'#4a2a00',len:8,wd:3,spread:.05,reserve:true,desc:'Very rapid fire with low damage per hit. Lots of ammo. Main guns never run dry: at 0 ammo it keeps firing at 1/3 of its normal rate.'},
  {name:'Swarm Rockets',tier:1,mount:'shoulders',ammo:20,cd:48,use:1,kind:'rocket',dmg:9,blast:30,spd:5.6,desc:'A rocket from each shoulder. Straight flight, no homing. Blasts crack and break blocks.'},
  {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and melts through blocks in a second or two.'},

@@ -21,6 +21,8 @@ const campCellOpen=i=>wUnlocked(i)&&(i/3|0)<campSlotsOn(campLevelNow());
 /* Enemies are the Versus bots with one change: their weapon strength (damage) climbs linearly from 30% at level 1 to 100% at level 20.
    Every 5th level is a squad level: 3 weaker enemies (60% of that level's strength) arrive together as a team. */
 const campSquad=n=>n%5===0;
+/* Per-level enemy tuning (Single Player only; Versus never reads these). campCd: multiplier on the bots' firing cooldown, 1 = same as Versus, above 1 = slower, below 1 = faster. */
+const campCd=n=>1;
 const campDmg=n=>(.3+.7*(n-1)/(CAMP_N-1))*(campSquad(n)?.6:1);
 function campFixSel(lv){for(let t=0;t<3;t++)if(!wUnlocked(sel[t],lv)){for(let i=t*3;i<t*3+3;i++)if(wUnlocked(i,lv)){sel[t]=i;break;}}}
 /* The enemies for a level are rolled once, so the weapon select screen can say what is coming and the level then plays exactly that. */
@@ -28,7 +30,7 @@ let campPlan=null;
 const campRoster=n=>Array.from({length:CAMP_FOES[n-1]},()=>({slots:[rand()*3|0,3+(rand()*3|0),6+(rand()*3|0)],brain:n<=3?'classic':PERSONAS[rand()*PERSONAS.length|0]}));   /* levels 1-3: classic AI only */
 const campPlanFor=n=>{if(!campPlan||campPlan.lv!==n)campPlan={lv:n,roster:campRoster(n)};return campPlan;};
 const THREATS={
-  classic:{name:'Classic',col:'#d0d0d0',txt:'Slow, no dashes or mines'},
+  classic:{name:'Default',col:'#d0d0d0',txt:'No dashes or mines'},
   Sniper:{name:'Sniper',col:'#4fb3ff',txt:'Long range, dodges, mines'},
   Sapper:{name:'Sapper',col:'#ffa530',txt:'Sniper + breaks walls'},
   Ghost:{name:'Ghost',col:'#b98aff',txt:'Evades seekers, breaks walls'},
@@ -68,7 +70,7 @@ function spawnFoe(i){
   const ro=campPlanFor(n).roster[i];
   m.slots=ro.slots.slice();m.am=m.slots.map((k,j)=>j<campSlotsOn(n)?WEAPONS[k].ammo:0);m.brain=BR[ro.brain];
   m.legA=m.tor=Math.atan2(p.y-sp.y,p.x-sp.x);
-  m.dmgMul=campDmg(n);
+  m.dmgMul=campDmg(n);m.cdMod=campCd(n);
   if(n===1)m.hp=m.maxhp=50;   /* level 1 enemy has half armour so the opener is quick */
   mechs.push(m);
 }
