@@ -53,7 +53,7 @@ function boom(v,d){if(muted||!AC||demo||tutSim)return;try{const n=AC.sampleRate*
 /* ---------- weapons ---------- */
 const TIERS=['Main gun','Tactical','Heavy'];
 const MOUNTN={armL:'Left arm',armR:'Right arm',shoulders:'Shoulders',rear:'Rear drop'};
-const MINE_BLINK=120,MINE_SINK=60,MINE_ARM=MINE_BLINK+MINE_SINK;   /* a landed mine blinks 2 s, sinks underground for 1 s, and is armed 3 s after landing */
+const MINE_BLINK=90,MINE_SINK=30,MINE_ARM=MINE_BLINK+MINE_SINK;   /* a landed mine blinks 1.5 s, sinks underground for 0.5 s, and is armed 2 s after landing */
 const RESERVE_SLOW=3; /* main guns at 0 ammo keep firing, but this many times slower */
 const WEAPONS=[
  {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, reserve:true,desc:'Balanced fire rate and damage. Reliable all-rounder. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
@@ -61,7 +61,7 @@ const WEAPONS=[
  {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#ffe14a',ol:'#4a2a00',len:8,wd:3,spread:.05,reserve:true,desc:'Very rapid fire with low damage per hit. Lots of ammo. Main guns never run dry: at 0 ammo it keeps firing at 1/3 of its normal rate.'},
  {name:'Swarm Rockets',tier:1,mount:'shoulders',ammo:20,cd:48,use:1,kind:'rocket',dmg:9,blast:30,spd:5.6,desc:'A rocket from each shoulder. Straight flight, no homing. Blasts crack and break blocks.'},
  {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and melts through blocks in a second or two.'},
- {name:'Drop Mine',    tier:1,mount:'rear',ammo:15,cd:70,use:1,kind:'mine',dmg:40,blast:70,desc:'Lobbed in an arc to your cursor (up to about 10 tiles), clearing walls, and left where it lands. It blinks for 2 seconds, sinks underground for 1 more, and is armed 3 seconds after landing. Once armed it only blows up when an enemy steps on it. The blast flattens nearby blocks and can set off other mines.'},
+ {name:'Drop Mine',    tier:1,mount:'rear',ammo:15,cd:70,use:1,kind:'mine',dmg:40,blast:70,desc:'Lobbed in an arc to your cursor (up to about 10 tiles), clearing walls, and left where it lands. It blinks for 1.5 seconds, sinks underground for 0.5 more, and is armed 2 seconds after landing. Once armed it only blows up when an enemy steps on it. The blast flattens nearby blocks and can set off other mines.'},
  {name:'Seeker Missiles',tier:2,mount:'shoulders',ammo:5,cd:70,use:1,kind:'seeker',dmg:26,blast:46,desc:'Fly straight for 2 tiles, then lock on and home in, arcing over walls. Strong, but only 5.',weak:['Beam Cannon: 2 hits','Autocannon: 2 hits','Chain Gun: 3 hits','Enemy Flame Jet']},
  {name:'Rail Lance',   tier:2,mount:'armR',ammo:10,cd:55,use:1,kind:'lob',charge:1,dmg:26,blast:40,desc:'Hold to charge: the longer you hold, the farther it lands. Arcs over walls and the shell can be shot down.'},
  {name:'Plasma Cannon',tier:2,mount:'armR',ammo:10,cd:50,use:1,kind:'arcbolt',charge:1,dmg:32,spd:9,desc:'Hold to charge: more charge, more damage (32 up to 50). Unlimited range. Phases through walls up to 3 tiles thick and splinters into 3 shards on the far side.'}
@@ -843,7 +843,7 @@ function hiddenBehindWall(m){
 const MINEFLOOR=['#6aa84a','#2c313a','#e4edf4'];
 function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';}
 function drawMine(m){
-  const camo=clamp((m.age-MINE_BLINK)/MINE_SINK,0,1),r=9-camo*3,fl=MINEFLOOR[curTheme],blink=m.age<MINE_BLINK&&m.fuse<0,lit=blink&&(m.age>>3)%2===0;
+  const camo=clamp((m.age-MINE_BLINK)/MINE_SINK,0,1),r=9-camo*3,fl=MINEFLOOR[curTheme],blink=m.age<MINE_BLINK&&m.fuse<0,lit=blink&&(m.age>>2)%2===0;
   ctx.save();ctx.translate(m.x,m.y);if(blink)ctx.globalAlpha=lit?1:.4;
   ctx.fillStyle='rgba(0,0,0,'+(.3*(1-camo)+.1*camo)+')';ctx.beginPath();ctx.arc(2*(1-camo)+1,3*(1-camo)+1,r,0,TAU);ctx.fill();
   ctx.fillStyle=mixHex('#4a5058',fl,camo*.7);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
@@ -1970,7 +1970,7 @@ const TUTS=[
   {len:330,cap:[[0,'Blasts crack and break blocks'],[150,'...so rockets can open a path']],init(){tutLevel(tcol(12,7,9));tutMechs(330,640);tu.b.y=TUTY+19;},step(n){tu.a.tor=0;tu.b.tor=Math.PI;tu.a.legA=0;tu.b.legA=Math.PI;if(n>=20&&n%40===20)tuFire(tu.a,3);}}],
  [{len:170,cap:[[0,'Short range flames shred mechs up close']],init(){tutLevel([]);tutMechs(400,530);},step(n){tuFace();if(n>=20&&n<110&&n%3===0)tuFire(tu.a,4);}},
   {len:200,cap:[[0,'Melts through blocks in a second or two']],init(){tutLevel(tcol(11,7,9));tutMechs(380,560);},step(n){tuFace();if(n>=20&&n<140&&n%3===0)tuFire(tu.a,4);}}],
- [{len:340,cap:[[0,'Lobbed in an arc, left where it lands'],[70,'It blinks for 2 seconds...'],[170,'...sinks underground for 1 more...'],[232,'Armed: blows when an enemy steps on it']],init(){tutLevel([]);tutMechs(330,650);},
+ [{len:340,cap:[[0,'Lobbed in an arc, left where it lands'],[50,'It blinks for 1.5 seconds...'],[140,'...sinks underground for 0.5 more...'],[172,'Armed: blows when an enemy steps on it']],init(){tutLevel([]);tutMechs(330,650);},
    step(n){tuFace();if(n===25)tuFire(tu.a,5,160);if(n>=150)tuMove(tu.b,500,TUTY);}}],
  [{len:280,cap:[[0,'Flies straight for 2 tiles, then locks on'],[70,'...and arcs over walls to its target']],init(){tutLevel(tcol(12,3,12));tutMechs(330,640);},step(n){tuFace();if(n===20||n===70)tuFire(tu.a,6);}},
   {len:300,cap:[[0,'Seekers lock on and chase'],[45,'But they can be shot down in mid-air'],[105,'Beam: 1 hit. Autocannon: 2. Chain Gun: 3'],[165,'Ones that get through hit for 26']],init(){tutLevel([]);tutMechs(330,640);},
