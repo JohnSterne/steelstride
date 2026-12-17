@@ -1,7 +1,7 @@
 /* ---------- weapon tutorial: live, scripted clips that run in the real engine ---------- */
 const TUTV=440,TUTY=340;
 const TUTB={x:330,y:470,w:300,h:54},TUTBACK={x:60,y:574,w:150,h:44};
-const TLIST=i=>({x:60,y:104+i*50,w:250,h:44}),TTAB=i=>({x:340+i*112,y:520,w:104,h:34});
+const TLIST=i=>({x:60,y:102+i*46,w:250,h:40}),TTAB=i=>({x:340+i*112,y:520,w:104,h:34});
 let tu={w:-1,c:0,n:0,sc:null,a:null,b:null,chg:0,m1:null,auto:false};
 function tutLevel(walls){
   grid=[];eSpots=[];
@@ -36,6 +36,10 @@ function tuShootDown(from,wi,k){
   tuFire(from,wi);const q=projs[projs.length-1];
   if(q&&q.type==='bolt'){q.vx=Math.cos(ang)*sp;q.vy=Math.sin(ang)*sp;}
 }
+function tuDash(m,dx,dy){
+  m.dash={dx,dy,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};m.legA=Math.atan2(dy,dx);
+  rings.push({x:m.x,y:m.y,t:0,max:16,r:34,a:.7});spark(m.x,m.y,10,['rgba(235,235,235,.8)','rgba(190,200,210,.7)'],2.4);
+}
 const tcol=(c,r0,r1)=>{const o=[];for(let r=r0;r<=r1;r++)o.push([c,r]);return o;};
 const tchg=n=>n<30?n*28.6/30:(n>=100&&n<130?(n-100)*28.6/30:0);
 const TUTS=[
@@ -58,7 +62,12 @@ const TUTS=[
  [{len:270,cap:[[0,'Hold to charge: more charge, more damage'],[45,'Phases through walls up to 3 tiles thick'],[85,'...and splinters into 3 shards beyond']],init(){tutLevel([...tcol(11,5,11),...tcol(12,5,11),...tcol(13,5,11)]);tutMechs(330,650);},
    step(n){tuFace();tu.chg=n<30?n*2:(n>=110&&n<140?(n-110)*2:0);if(n===30||n===140)tuFire(tu.a,8,SAFE);}},
   {len:230,cap:[[0,'Plasma and Rail Lance charge while held'],[40,'Past the white mark is the danger zone'],[114,'Hold too long and the arm blows off!']],init(){tutLevel([]);tutMechs(330,650);},
-   step(n){tuFace();if(n>=20&&n<=20+OVER)tu.chg=n-20;if(n===21+OVER){tu.chg=0;blowArm(tu.a);}}}]
+   step(n){tuFace();if(n>=20&&n<=20+OVER)tu.chg=n-20;if(n===21+OVER){tu.chg=0;blowArm(tu.a);}}}],
+ [{len:290,cap:[[0,'Dash: a quick burst of speed to dodge fire'],[45,'Press Space (or tap the Dash button)'],[110,'Ready again after about 2.5 seconds'],[197,'Dodge the next volley']],init(){tutLevel([]);tutMechs(330,630);},
+   step(n){const a=tu.a,b=tu.b;a.tor=turn(a.tor,Math.atan2(b.y-a.y,b.x-a.x),.25);if(!a.dash)a.legA=a.tor;
+     if(n===20||n===170){b.legA=b.tor=Math.atan2(a.y-b.y,a.x-b.x);}
+     if([20,26,32,170,176,182].includes(n)){b.tor=Math.atan2(a.y-b.y,a.x-b.x);tuFire(b,0);}
+     if(n===45)tuDash(a,0,-1);if(n===197)tuDash(a,0,1);}}]
 ];
 function tutPlay(w,c){tu.w=w;tu.c=c;tu.n=0;tu.sc=TUTS[w][c];tu.sc.init();}
 function tutLoadoutW(){let hv=-1;for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i)))hv=i;return hv>=0?hv:hoverW>=0?hoverW:sel[0];}
@@ -66,20 +75,20 @@ function tutSync(){const w=tutLoadoutW();if(tu.w!==w||!tu.auto){tu.auto=true;tut
 function tutTick(){
   if(tu.w<0||!tu.sc)return;
   const sc=tu.sc,keep=camp;camp=null;tutSim=true;
-  try{sc.step(tu.n);updateWorld();}finally{camp=keep;tutSim=false;}
+  try{sc.step(tu.n);for(const m of mechs)if(m.dash)dashStep(m);if(tu.a&&player){player.x=tu.a.x;player.y=tu.a.y;player.dash=tu.a.dash||null;}updateWorld();}finally{camp=keep;tutSim=false;}
   for(const m of mechs)if(m.alive&&m.hp<12)m.hp=12;
   if(++tu.n>=sc.len+40){tutPlay(tu.w,tu.auto?(tu.c+1)%TUTS[tu.w].length:tu.c);}
 }
 function tutEnter(w){tu.auto=false;tutPlay(w||0,0);setState('tutorial');tone(520,.05,'triangle',.04);}
 function tutClick(){
   if(inRect(mx,my,TUTBACK)){setState('menu');return;}
-  for(let i=0;i<9;i++)if(inRect(mx,my,TLIST(i))){if(tu.w!==i)tutPlay(i,0);tone(520,.05,'triangle',.04);return;}
+  for(let i=0;i<10;i++)if(inRect(mx,my,TLIST(i))){if(tu.w!==i)tutPlay(i,0);tone(520,.05,'triangle',.04);return;}
   for(let i=0;i<TUTS[tu.w].length;i++)if(inRect(mx,my,TTAB(i))){tutPlay(tu.w,i);return;}
 }
 function tutKey(k){
   if(k==='escape'){setState('menu');return;}
-  if(k==='arrowdown'||k==='s')tutPlay((tu.w+1)%9,0);
-  else if(k==='arrowup'||k==='w')tutPlay((tu.w+8)%9,0);
+  if(k==='arrowdown'||k==='s')tutPlay((tu.w+1)%10,0);
+  else if(k==='arrowup'||k==='w')tutPlay((tu.w+9)%10,0);
   else if(k==='arrowleft'||k==='a'){if(tu.c>0)tutPlay(tu.w,tu.c-1);}
   else if(k==='arrowright'||k==='d'){if(tu.c<TUTS[tu.w].length-1)tutPlay(tu.w,tu.c+1);}
 }
@@ -100,12 +109,12 @@ function drawTutorial(){
   ctx.drawImage(floorC,0,0,W,H);ctx.fillStyle='rgba(30,16,4,.84)';ctx.fillRect(0,0,W,H);
   outlined('Weapon tutorial',W/2,48,34,'#fff4d6');
   outlined('Click a weapon to watch what it does',W/2,82,15,'#d8c7a0');
-  for(let i=0;i<9;i++){
+  for(let i=0;i<10;i++){
     const r=TLIST(i),on=tu.w===i,hh=inRect(mx,my,r);
     ctx.fillStyle=on?'rgba(255,212,90,.18)':hh?'rgba(255,255,255,.1)':'rgba(255,255,255,.05)';rr(ctx,r.x,r.y,r.w,r.h,10);ctx.fill();
     ctx.strokeStyle=on?'#ffd45a':hh?'rgba(255,255,255,.5)':'rgba(255,255,255,.16)';ctx.lineWidth=on?3:1.5;ctx.stroke();
-    ctx.save();ctx.translate(r.x+32,r.y+r.h/2);ctx.scale(.55,.55);icon(i,0,0);ctx.restore();
-    outlined(WEAPONS[i].name,r.x+64,r.y+r.h/2+1,16,on?'#fff4d6':'#e6d9b8','left');
+    ctx.save();ctx.translate(r.x+32,r.y+r.h/2);ctx.scale(.55,.55);if(i===9){ctx.strokeStyle='#e6e6e6';ctx.lineWidth=4;ctx.lineCap='round';for(const y of [-10,0,10]){ctx.beginPath();ctx.moveTo(-24+Math.abs(y),y);ctx.lineTo(8,y);ctx.stroke();}ctx.fillStyle='#ffd45a';ctx.beginPath();ctx.moveTo(8,-14);ctx.lineTo(26,0);ctx.lineTo(8,14);ctx.fill();}else icon(i,0,0);ctx.restore();
+    outlined(i===9?'Dash':WEAPONS[i].name,r.x+64,r.y+r.h/2+1,16,on?'#fff4d6':'#e6d9b8','left');
   }
   tutDraw(340,110,360);
   const sc=tu.sc;let cap='';if(sc)for(const q of sc.cap)if(tu.n>=q[0])cap=q[1];
@@ -114,10 +123,11 @@ function drawTutorial(){
   if(nc>1)for(let i=0;i<nc;i++){const r=TTAB(i),on=tu.c===i,hh=inRect(mx,my,r);
     ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();
     if(on){ctx.font='800 14px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1a1405';ctx.fillText('Clip '+(i+1)+' of '+nc,r.x+r.w/2,r.y+r.h/2+1);}else outlined('Clip '+(i+1)+' of '+nc,r.x+r.w/2,r.y+r.h/2,14,'#fff4d6');}
-  const w=WEAPONS[tu.w],px=728;
+  const w=tu.w===9?{name:'Dash',tier:0,mount:'',ammo:0,desc:'A quick burst of speed in the direction you are walking. Dodges bullets and rockets, and stops early if you hit a wall. Ready again after about 2.5 seconds. Press Space, or tap the Dash button on a phone.'}:WEAPONS[tu.w],px=728;
   outlined(w.name,px,126,22,'#fff4d6','left');
-  outlined(TIERS[w.tier]+'  -  '+MOUNTN[w.mount],px,154,14,'#ffd45a','left');
-  outlined('Ammo: '+w.ammo+(w.dmg?'   Damage: '+w.dmg:''),px,178,14,'#d8c7a0','left');
+  if(tu.w===9)outlined('Movement  -  Space',px,154,14,'#ffd45a','left');
+  else{outlined(TIERS[w.tier]+'  -  '+MOUNTN[w.mount],px,154,14,'#ffd45a','left');
+  outlined('Ammo: '+w.ammo+(w.dmg?'   Damage: '+w.dmg:''),px,178,14,'#d8c7a0','left');}
   const ey=wrapText(w.desc,px,212,200,18,'#f3e6c4');
   if(w.charge)wrapText('Overcharging blows the arm off.',px,ey+24,200,18,'#ff9a82');
   const r=TUTBACK,hh=inRect(mx,my,r);
