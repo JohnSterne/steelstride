@@ -27,7 +27,7 @@ function bossGrid(pill){
   for(const [c,r] of pill)for(let a=0;a<2;a++)for(let b=0;b<2;b++)if(grid[r+a]&&grid[r+a][c+b]!==undefined)grid[r+a][c+b]=3;
 }
 function bossStart(i){
-  const B=BOSSES[i];bs={i,B,ww:B.ww,wh:B.wh,phase:'intro',t:0,cx:0,cy:0,shake:0,tele:[],msg:'',msgT:0,ents:[],nextAtk:150,enraged:false,won:0,zones:[],acts:[],tq:60,ti:0,fi:0,pname:'',line:null};
+  const B=BOSSES[i];bs={i,B,ww:B.ww,wh:B.wh,phase:'intro',t:0,cx:0,cy:0,shake:0,tele:[],msg:'',msgT:0,ents:[],nextAtk:150,enraged:false,won:0,zones:[],acts:[],tq:60,ti:0,fi:0,pname:'',line:null,rl:[0,BRL1,BRL2]};
   worldW=B.ww;worldH=B.wh;
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;demo=false;camp=null;hasHuman=true;manual=false;
   slotW=bsel.slice();for(let k=0;k<3;k++){ammo[k]=WEAPONS[slotW[k]].ammo;cdT[k]=0;charge[k]=0;}
@@ -170,7 +170,8 @@ function bossTick(){
   if(bs.phase==='fight'||bs.phase==='won'||bs.phase==='lost'){
     if(bs.phase==='fight'&&P.alive){
       const sx=mx,sy=my;if(!touchOn){mx=sx+bs.cx;my=sy+bs.cy;}
-      for(let k=0;k<3;k++)ammo[k]=WEAPONS[slotW[k]].ammo;
+      ammo[0]=WEAPONS[slotW[0]].ammo;
+      for(let k=1;k<3;k++){if(ammo[k]<=0){bs.rl[k]--;if(bs.rl[k]<=0)ammo[k]=WEAPONS[slotW[k]].ammo;}else bs.rl[k]=k===1?BRL1:BRL2;}
       const ox=P.x,oy=P.y;playerUpdate();if(!touchOn){mx=sx;my=sy;}bossZoneFx(P,ox,oy);
       if(bs.B.heads)genUpdate();else if(bs.B.id==='tower')bossUpdTower();else if(bs.B.id==='fists')bossUpdFists();else bossUpdColossus();
       for(const e of bs.ents)if(e.alive&&e.solid){const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy),mm=P.r+e.r;if(d<mm&&d>.01){P.x=e.x+dx/d*mm;P.y=e.y+dy/d*mm;resolve(P);}}
@@ -211,7 +212,7 @@ function drawBossBtn(){
 function drawBossSel(){
   if(bsDbl>0)bsDbl--;
   ctx.fillStyle='#14100a';ctx.fillRect(0,0,W,H);
-  outlined('BOSS BATTLE',W/2,40,40,'#fff4d6');outlined('beta  -  separate fights, infinite ammo  -  '+BOSSES.length+' bosses',W/2,70,14,'#ff9a5a');
+  outlined('BOSS BATTLE',W/2,40,40,'#fff4d6');outlined('beta  -  separate fights, main gun infinite  -  '+BOSSES.length+' bosses',W/2,70,14,'#ff9a5a');
   for(let i=0;i<BOSSES.length;i++){const B=BOSSES[i],r=BTILE(i),on=i===bsSel,hh=inRect(mx,my,r);
     ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,244,214,.22)':'rgba(255,244,214,.1)';rr(ctx,r.x,r.y,r.w,r.h,10);ctx.fill();ctx.strokeStyle=on?'#fff4d6':'rgba(255,212,90,.4)';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle=B.col;ctx.beginPath();ctx.arc(r.x+22,r.y+r.h/2,12,0,TAU);ctx.fill();ctx.strokeStyle='#1c1208';ctx.lineWidth=3;ctx.stroke();
@@ -302,10 +303,11 @@ function drawBoss(){
   ctx.restore();
   bossHUD();
 }
+const BRL1=150,BRL2=300; /* boss mode: right-click weapon reloads 2.5 s after it runs dry, Shift weapon 5 s; main gun is infinite */
 function bossHUD(){
   const P=player;
   bossBar(16,16,200,14,P.hp/P.maxhp,P.hp<30?'#ff5a3a':'#5fd16a');outlined('HP',34,23,12,'#fff4d6');
-  for(let k=0;k<3;k++){outlined((k+1)+': '+WEAPONS[slotW[k]].name+'  \u221e',16+k*170,46,12,'#d8c7a0','left');}
+  for(let k=0;k<3;k++){const dry=k>0&&ammo[k]<=0;outlined((k+1)+': '+WEAPONS[slotW[k]].name+'  '+(k===0?'\u221e':dry?'reload '+(bs.rl[k]/60).toFixed(1)+'s':Math.ceil(ammo[k])),16+k*170,46,12,dry?'#ff9a5a':'#d8c7a0','left');}
   outlined(dashCd>0?'dash ...':'dash ready',16,64,12,dashCd>0?'#9a8a6a':'#9be3ff','left');
   const B=bs.B;let f=0,label=B.name;
   if(B.id==='tower'){f=bs.core.hp/bs.core.maxhp;label=B.name+(bs.towers.some(t=>t.alive)?'  -  shielded, '+bs.towers.filter(t=>t.alive).length+' towers':'  -  exposed');}
