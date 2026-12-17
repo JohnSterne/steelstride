@@ -14,14 +14,15 @@ function layoutTouch(){
   TB.dash.x=vx0+85;TB.tac.x=vx1-70;TB.hvy.x=vx1-165;TB.pause.x=vx1-40;
 }
 const QUITB={x:W/2-130,y:410,w:260,h:54},BACKB={x:14,y:12,w:96,h:34};
-const tcInPlay=()=>touchOn&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='dead');
+const tcInPlay=()=>touchOn&&!demo&&((state==='boss'&&bs&&(bs.phase==='fight'||bs.phase==='intro'))||state==='play'||state==='intro'||state==='clear'||state==='dead');
 function tpos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
 const thit=(x,y,b,pad)=>Math.hypot(x-b.x,y-b.y)<=b.r+(pad||0);
 function touchDown(e){
   const [x,y]=tpos(e);
   layoutTouch();mx=x;my=y;
   if(fsDown(e,x,y))return true;
-  if(state==='paused'){if(inRect(x,y,QUITB)){camp=null;setState('loadout');}else setState(prevState);return true;}
+  if(state==='paused'){if(inRect(x,y,QUITB)){if(prevState==='boss')bossBack();else{camp=null;setState('loadout');}}else setState(prevState);return true;}
+  if(state==='boss'&&bs&&(bs.phase==='lost'||bs.phase==='won')){bossEndClick();return true;}
   if(!tcInPlay())return false;
   let role;
   if(thit(x,y,TB.pause,10)){prevState=state;setState('paused');return true;}
@@ -55,13 +56,13 @@ function touchAim(){if(taim!==null&&player){mx=player.x+Math.cos(taim)*220;my=pl
 function drawTouch(){
   if(!touchOn||demo)return;
   drawFS();
-  if(state==='menu'||state==='loadout'){
+  if(state==='menu'||state==='loadout'||state==='bosssel'){
     ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';rr(ctx,BACKB.x,BACKB.y,BACKB.w,BACKB.h,10);ctx.fill();ctx.restore();
     outlined('< Back',BACKB.x+BACKB.w/2,BACKB.y+BACKB.h/2,16,'#fff4d6');return;
   }
   if(state==='paused'){
     ctx.save();ctx.fillStyle='rgba(120,40,20,.85)';rr(ctx,QUITB.x,QUITB.y,QUITB.w,QUITB.h,14);ctx.fill();ctx.restore();
-    outlined('Quit to weapon select',QUITB.x+QUITB.w/2,QUITB.y+QUITB.h/2,18,'#fff4d6');return;
+    outlined(prevState==='boss'?'Quit to boss select':'Quit to weapon select',QUITB.x+QUITB.w/2,QUITB.y+QUITB.h/2,18,'#fff4d6');return;
   }
   if(!tcInPlay()){if(Object.keys(tpts).length||tfire[1]||tfire[2])touchReset();return;}
   /* nothing here: play controls are drawn on the full-screen layer by drawTouchLayer() */

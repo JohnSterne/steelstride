@@ -333,8 +333,8 @@ function render(){
   if(state==='menu'){drawMenu();drawTouch();drawCursor();return;}
   if(state==='loadout'){drawLoadout();drawTouch();drawCursor();return;}
   if(state==='tutorial'){drawTutorial();drawCursor();return;}
-  if(state==='bosssel'){drawBossSel();drawCursor();return;}
-  if(state==='boss'){drawBoss();drawCursor();return;}
+  if(state==='bosssel'){drawBossSel();drawTouch();drawCursor();return;}
+  if(state==='boss'||(state==='paused'&&prevState==='boss'&&bs)){drawBoss();if(state==='paused'){ctx.fillStyle='rgba(30,16,4,.6)';ctx.fillRect(0,0,W,H);banner('Paused',touchOn?'Tap to resume':'Click or P / Esc to resume','Q: quit to boss select');}drawTouch();drawCursor();return;}
   drawWorld();drawHUD();
   if(camp&&campBanner()){}
   else if(state==='intro')banner('Round '+(round+1),hasHuman?('You vs '+(nP-1)+(nP>2?' mechs':' mech')+'  -  first to '+target):(nP+' bots, free-for-all  -  first to '+target),hasHuman?'Left click, right click and Shift fire  -  Space dashes':'Sit back and watch  -  Esc returns to the menu');

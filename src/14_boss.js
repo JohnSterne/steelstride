@@ -215,7 +215,7 @@ function drawBossSel(){
   for(let i=0;i<BOSSES.length;i++){const B=BOSSES[i],r=BTILE(i),on=i===bsSel,hh=inRect(mx,my,r);
     ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,244,214,.22)':'rgba(255,244,214,.1)';rr(ctx,r.x,r.y,r.w,r.h,10);ctx.fill();ctx.strokeStyle=on?'#fff4d6':'rgba(255,212,90,.4)';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle=B.col;ctx.beginPath();ctx.arc(r.x+22,r.y+r.h/2,12,0,TAU);ctx.fill();ctx.strokeStyle='#1c1208';ctx.lineWidth=3;ctx.stroke();
-    ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='800 14px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText((i+1)+'. '+B.name,r.x+42,r.y+r.h/2-(bossBeaten[B.id]?5:0));
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='800 13px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText((i+1)+'. '+B.name,r.x+42,r.y+r.h/2-(bossBeaten[B.id]?5:0));
     if(bossBeaten[B.id]){ctx.font='800 10px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=on?'#1b6b2a':'#7be08a';ctx.fillText('DEFEATED',r.x+42,r.y+r.h/2+10);}}
   const B=BOSSES[bsSel];
   ctx.fillStyle='rgba(255,244,214,.08)';rr(ctx,34,324,892,164,12);ctx.fill();ctx.strokeStyle='rgba(255,212,90,.35)';ctx.lineWidth=2;ctx.stroke();

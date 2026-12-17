@@ -22,7 +22,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){audio();cv.focus();if(touchDown(e))return;}
   pos(e);audio();cv.focus();try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(demo){exitDemo();return;}
-  if(touchOn&&(state==='menu'||state==='loadout')&&inRect(mx,my,BACKB)){if(state==='loadout'){camp=null;setState('menu');}else startDemo();return;}
+  if(touchOn&&(state==='menu'||state==='loadout'||state==='bosssel')&&inRect(mx,my,BACKB)){if(state==='loadout'||state==='bosssel'){camp=null;setState('menu');}else startDemo();return;}
   if(state==='tutorial'){tutClick();return;}
   if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);if(inRect(mx,my,TUTB))tutEnter();if(inRect(mx,my,BOSSB))bossOpen();return;}
   if(state==='bosssel'){bossSelClick();return;}
@@ -55,23 +55,24 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat){
     audio();
     if(k==='m')muted=!muted;
-    if((k==='p'||k==='escape')&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='dead')){prevState=state;setState('paused');}
+    if((k==='p'||k==='escape')&&!demo&&(((state==='boss'&&bs&&(bs.phase==='fight'||bs.phase==='intro')))||state==='play'||state==='intro'||state==='clear'||state==='dead')){prevState=state;setState('paused');}
     else if((k==='p'||k==='escape')&&state==='paused')setState(prevState);
     if(k==='enter'&&state==='loadout')confirmStart();
-    if(k==='escape'&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='dead'||state==='win')){camp=null;setState('loadout');}
+    if(state==='paused'&&prevState==='boss'&&k==='q')bossBack();
+    if(k==='escape'&&!demo&&state!=='boss'&&!(state==='paused'&&prevState==='boss')&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='dead'||state==='win')){camp=null;setState('loadout');}
     if((k==='enter'||k===' ')&&demo){exitDemo();return;}
     if(k==='escape'&&state==='loadout'){camp=null;setState('menu');}
     else if(k==='escape'&&state==='menu')startDemo();
     if(state==='menu'){if(k==='v')pickMode(0);if(k==='s')pickMode(1);if(k==='t')tutEnter();if(k==='b')bossOpen();}
     if(state==='bosssel'){if(k==='escape')setState('menu');else if(k==='enter')bossStart(bsSel);}
-    if(state==='boss'){if(k==='escape')bossBack();else if((k==='enter'||k==='r')&&bs&&(bs.phase==='lost'||bs.phase==='won'))bossEndClick();}
+    if(state==='boss'){if(k==='escape'&&bs&&(bs.phase==='lost'||bs.phase==='won'))bossBack();else if((k==='enter'||k==='r')&&bs&&(bs.phase==='lost'||bs.phase==='won'))bossEndClick();}
     if(state==='tutorial')tutKey(k);
   }
   keys[k]=true;
   if(!e.repeat&&k===' ')triggerDash();
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mb[0]=mb[1]=mb[2]=false;if(state==='play'){prevState='play';setState('paused');}});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mb[0]=mb[1]=mb[2]=false;if(state==='play'){prevState='play';setState('paused');}else if((state==='boss'&&bs&&(bs.phase==='fight'||bs.phase==='intro'))&&bs.phase==='fight'){prevState='boss';setState('paused');}});
 
 /* side mouse buttons: never let the browser navigate */
 for(const ev of ['pointerdown','pointerup','mousedown','mouseup','auxclick']){

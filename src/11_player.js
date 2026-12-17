@@ -1,6 +1,6 @@
 /* ---------- player ---------- */
 function triggerDash(){
-  if(state!=='play'||!player||!player.alive||player.dash||dashCd>0)return;
+  if((state!=='play'&&!(state==='boss'&&bs&&bs.phase==='fight'))||!player||!player.alive||player.dash||dashCd>0)return;
   const ax=(keys.d?1:0)-(keys.a?1:0)+tmove.x,ay=(keys.s?1:0)-(keys.w?1:0)+tmove.y,l=Math.hypot(ax,ay);
   const ux=l?ax/l:Math.cos(player.legA),uy=l?ay/l:Math.sin(player.legA);
   player.dash={dx:ux,dy:uy,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};
