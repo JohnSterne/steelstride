@@ -10,6 +10,7 @@ function startRound(){
   slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
   manual=false;player=null;
   const spots=[{x:pStart.x,y:pStart.y},...eSpots.map(q=>({x:q.x,y:q.y}))];
+  {const n=Math.min(nP,spots.length);for(let i=n-1;i>0;i--){const j=rand()*(i+1)|0;[spots[i],spots[j]]=[spots[j],spots[i]];}}   /* Versus: seats get shuffled start spots each round */
   for(let i=0;i<nP;i++){
     let sp=spots[i];
     if(!sp){for(const gap of [260,200,150,110,80]){for(let k=0;k<160&&!sp;k++){const c=2+rand()*20|0,r=2+rand()*12|0,sx=c*T+T/2,sy=r*T+T/2;if(grid[r]&&grid[r][c]===0&&spots.every(q=>Math.hypot(sx-q.x,sy-q.y)>gap)){sp={x:sx,y:sy};break;}}if(sp)break;}}
