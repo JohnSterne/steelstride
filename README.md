@@ -19,6 +19,10 @@ Source lives in `src/` as ordered modules sharing one scope (no imports). `index
 Edit `src/*.js`, run `node build.js`, commit both `src/` and `index.html`. See `docs/ai-sim-results.md` for the AI tuning data.
 
 
+## Weapon tutorial
+
+The mode screen has a Weapon tutorial button (or press T). It plays a short looping clip for each of the 9 weapons, and two clips for Swarm Rockets, Flame Jet, Seeker Missiles, Rail Lance and Plasma Cannon. The clips are scripted scenes that run in the real game engine (`src/14_tutorial.js`), so they always match the current weapon stats. A small preview of the hovered weapon also plays on the weapon select screen.
+
 ## Single Player campaign
 
 Pick **Single Player** on the mode screen: 20 levels using the same eight layouts as the Tanks game. Enemies are the Versus bots (same AI, armour, random loadouts and personalities) with one change: their weapon strength climbs in a straight line from 30% at level 1 to 100% at level 20. Levels 1-3 only use the Classic AI. Each level has one enemy; every 5th level is a squad of 3 weaker enemies (60% strength) that start together. Level 1 gives you the main gun only, level 2 adds the tactical, level 3 on gives all three (enemies too). You start with Autocannon, Swarm Rockets and Seeker Missiles and unlock more by level. 3 lives (+1 after levels 5, 10 and 15); losing a life returns you to weapon select to retry. Each kill repairs 30 armour. Furthest level reached is saved in the browser.
