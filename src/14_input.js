@@ -23,7 +23,8 @@ cv.addEventListener('pointerdown',e=>{
   pos(e);audio();cv.focus();try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(demo){exitDemo();return;}
   if(touchOn&&(state==='menu'||state==='loadout')&&inRect(mx,my,BACKB)){if(state==='loadout'){camp=null;setState('menu');}else startDemo();return;}
-  if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);return;}
+  if(state==='tutorial'){tutClick();return;}
+  if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);if(inRect(mx,my,TUTB))tutEnter();return;}
   if(state==='loadout'){
     const prep=!!(camp&&camp.prep);
     for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i))){if(mode==='sp'&&!campCellOpen(i))return;sel[i/3|0]=i;tone(520,.05,'triangle',.04);return;}
@@ -59,7 +60,8 @@ window.addEventListener('keydown',e=>{
     if((k==='enter'||k===' ')&&demo){exitDemo();return;}
     if(k==='escape'&&state==='loadout'){camp=null;setState('menu');}
     else if(k==='escape'&&state==='menu')startDemo();
-    if(state==='menu'){if(k==='v')pickMode(0);if(k==='s')pickMode(1);}
+    if(state==='menu'){if(k==='v')pickMode(0);if(k==='s')pickMode(1);if(k==='t')tutEnter();}
+    if(state==='tutorial')tutKey(k);
   }
   keys[k]=true;
   if(!e.repeat&&k===' ')triggerDash();

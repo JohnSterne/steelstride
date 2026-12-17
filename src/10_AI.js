@@ -115,6 +115,7 @@ function wallAhead(e){
   return {t,d:dd,near};
 }
 function aiMech(e){
+  if(tutSim)return;
   const P=nearestFoe(e.x,e.y,e.team);if(!P)return;
   const B=stall>900?BR.hunter:(e.brain||BR.classic),lim=true;
   e.t--;

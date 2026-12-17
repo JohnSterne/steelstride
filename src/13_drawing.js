@@ -226,7 +226,10 @@ function drawMenu(){
     ctx.font='900 46px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=hh?'#1a1405':'#fff4d6';ctx.fillText(T2[i][0],r.x+r.w/2,r.y+64);
     ctx.font='700 17px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=hh?'#2c2008':'#ffd45a';ctx.fillText(T2[i][1],r.x+r.w/2,r.y+114);
     ctx.font='600 13px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=hh?'#3a2c0a':'#d8c7a0';ctx.fillText(T2[i][2],r.x+r.w/2,r.y+146);}
-  outlined('Click a mode  -  or press V for Versus, S for Single Player  -  Esc for the title',W/2,H-50,15,'#d8c7a0');
+  {const r=TUTB,hh=inRect(mx,my,r);ctx.fillStyle=hh?'#ffd45a':'rgba(255,244,214,.12)';rr(ctx,r.x,r.y,r.w,r.h,14);ctx.fill();ctx.strokeStyle=hh?'#fff4d6':'rgba(255,212,90,.55)';ctx.lineWidth=3;ctx.stroke();
+    ctx.font='900 24px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=hh?'#1a1405':'#fff4d6';ctx.fillText('Weapon tutorial',r.x+r.w/2,r.y+r.h/2-6);
+    ctx.font='600 13px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=hh?'#3a2c0a':'#d8c7a0';ctx.fillText('See what every gun does',r.x+r.w/2,r.y+r.h/2+16);}
+  outlined('Click a mode  -  or press V for Versus, S for Single Player, T for the tutorial  -  Esc for the title',W/2,H-50,15,'#d8c7a0');
 }
 /* campaign: who is coming and how they fight */
 function drawThreat(lv){
@@ -261,21 +264,9 @@ function drawLoadout(){
   }
   let hv=-1;for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i)))hv=i;
   const info=hv>=0?hv:hoverW>=0?hoverW:sel[0];hoverW=hv>=0?hv:hoverW;
-  const w=WEAPONS[info],px=640,py=150;
+  const px=640,py=150;
   ctx.fillStyle='rgba(255,255,255,.06)';rr(ctx,px-14,py-10,300,270,12);ctx.fill();
-  outlined(w.name,px,py+18,24,'#fff4d6','left');
-  outlined(TIERS[w.tier]+'  -  '+MOUNTN[w.mount],px,py+50,15,'#ffd45a','left');
-  outlined('Ammo: '+w.ammo,px,py+74,15,'#d8c7a0','left');
-  const ey=wrapText(w.desc,px,py+108,268,19,'#f3e6c4');
-  if(w.charge)wrapText('Hold to charge, release to fire. Overcharging blows the arm off.',px,ey+26,268,19,'#ff9a82');
-  if(w.weak){
-    const rows=Math.ceil(w.weak.length/2),bx=px-6,by=ey+16,bw=284,bh=26+rows*19;
-    ctx.fillStyle='rgba(255,120,60,.16)';rr(ctx,bx,by,bw,bh,8);ctx.fill();
-    ctx.strokeStyle='rgba(255,150,80,.6)';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle='#ff8a3d';ctx.fillRect(bx+1,by+8,4,bh-16);
-    outlined('CAN BE SHOT DOWN BY',bx+14,by+14,12,'#ffb070','left');
-    w.weak.forEach((t,i)=>outlined(t,bx+14+(i%2)*142,by+34+(i/2|0)*19,13,'#fff4d6','left'));
-  }
+  if(tu.w>=0)tutDraw(px+11,py,250);
   if(sp){
   {const lv=prep?camp.lv:Math.min(campStart,campBest);
    outlined(prep?'Next: level '+lv+' of '+CAMP_N:'Start at level',px,437,16,'#fff4d6','left');
@@ -340,6 +331,7 @@ function render(){
   }
   if(state==='menu'){drawMenu();drawTouch();drawCursor();return;}
   if(state==='loadout'){drawLoadout();drawTouch();drawCursor();return;}
+  if(state==='tutorial'){drawTutorial();drawCursor();return;}
   drawWorld();drawHUD();
   if(camp&&campBanner()){}
   else if(state==='intro')banner('Round '+(round+1),hasHuman?('You vs '+(nP-1)+(nP>2?' mechs':' mech')+'  -  first to '+target):(nP+' bots, free-for-all  -  first to '+target),hasHuman?'Left click, right click and Shift fire  -  Space dashes':'Sit back and watch  -  Esc returns to the menu');
