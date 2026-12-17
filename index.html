@@ -645,7 +645,7 @@ function aiMech(e){
 
 /* ---------- player ---------- */
 function triggerDash(){
-  if(state!=='play'||!player||!player.alive||player.dash||dashCd>0)return;
+  if((state!=='play'&&!(state==='boss'&&bs&&bs.phase==='fight'))||!player||!player.alive||player.dash||dashCd>0)return;
   const ax=(keys.d?1:0)-(keys.a?1:0)+tmove.x,ay=(keys.s?1:0)-(keys.w?1:0)+tmove.y,l=Math.hypot(ax,ay);
   const ux=l?ax/l:Math.cos(player.legA),uy=l?ay/l:Math.sin(player.legA);
   player.dash={dx:ux,dy:uy,t:0,dur:DASH_DUR,vmax:DASH_DIST*2/(DASH_DUR+1)};
@@ -1081,8 +1081,8 @@ function render(){
   if(state==='menu'){drawMenu();drawTouch();drawCursor();return;}
   if(state==='loadout'){drawLoadout();drawTouch();drawCursor();return;}
   if(state==='tutorial'){drawTutorial();drawCursor();return;}
-  if(state==='bosssel'){drawBossSel();drawCursor();return;}
-  if(state==='boss'){drawBoss();drawCursor();return;}
+  if(state==='bosssel'){drawBossSel();drawTouch();drawCursor();return;}
+  if(state==='boss'||(state==='paused'&&prevState==='boss'&&bs)){drawBoss();if(state==='paused'){ctx.fillStyle='rgba(30,16,4,.6)';ctx.fillRect(0,0,W,H);banner('Paused',touchOn?'Tap to resume':'Click or P / Esc to resume','Q: quit to boss select');}drawTouch();drawCursor();return;}
   drawWorld();drawHUD();
   if(camp&&campBanner()){}
   else if(state==='intro')banner('Round '+(round+1),hasHuman?('You vs '+(nP-1)+(nP>2?' mechs':' mech')+'  -  first to '+target):(nP+' bots, free-for-all  -  first to '+target),hasHuman?'Left click, right click and Shift fire  -  Space dashes':'Sit back and watch  -  Esc returns to the menu');
@@ -1314,7 +1314,7 @@ function drawBossSel(){
   for(let i=0;i<BOSSES.length;i++){const B=BOSSES[i],r=BTILE(i),on=i===bsSel,hh=inRect(mx,my,r);
     ctx.fillStyle=on?'#ffd45a':hh?'rgba(255,244,214,.22)':'rgba(255,244,214,.1)';rr(ctx,r.x,r.y,r.w,r.h,10);ctx.fill();ctx.strokeStyle=on?'#fff4d6':'rgba(255,212,90,.4)';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle=B.col;ctx.beginPath();ctx.arc(r.x+22,r.y+r.h/2,12,0,TAU);ctx.fill();ctx.strokeStyle='#1c1208';ctx.lineWidth=3;ctx.stroke();
-    ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='800 14px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText((i+1)+'. '+B.name,r.x+42,r.y+r.h/2-(bossBeaten[B.id]?5:0));
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='800 13px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=on?'#1a1405':'#fff4d6';ctx.fillText((i+1)+'. '+B.name,r.x+42,r.y+r.h/2-(bossBeaten[B.id]?5:0));
     if(bossBeaten[B.id]){ctx.font='800 10px "Trebuchet MS",system-ui,sans-serif';ctx.fillStyle=on?'#1b6b2a':'#7be08a';ctx.fillText('DEFEATED',r.x+42,r.y+r.h/2+10);}}
   const B=BOSSES[bsSel];
   ctx.fillStyle='rgba(255,244,214,.08)';rr(ctx,34,324,892,164,12);ctx.fill();ctx.strokeStyle='rgba(255,212,90,.35)';ctx.lineWidth=2;ctx.stroke();
@@ -1728,7 +1728,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){audio();cv.focus();if(touchDown(e))return;}
   pos(e);audio();cv.focus();try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(demo){exitDemo();return;}
-  if(touchOn&&(state==='menu'||state==='loadout')&&inRect(mx,my,BACKB)){if(state==='loadout'){camp=null;setState('menu');}else startDemo();return;}
+  if(touchOn&&(state==='menu'||state==='loadout'||state==='bosssel')&&inRect(mx,my,BACKB)){if(state==='loadout'||state==='bosssel'){camp=null;setState('menu');}else startDemo();return;}
   if(state==='tutorial'){tutClick();return;}
   if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);if(inRect(mx,my,TUTB))tutEnter();if(inRect(mx,my,BOSSB))bossOpen();return;}
   if(state==='bosssel'){bossSelClick();return;}
@@ -1761,23 +1761,24 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat){
     audio();
     if(k==='m')muted=!muted;
-    if((k==='p'||k==='escape')&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='dead')){prevState=state;setState('paused');}
+    if((k==='p'||k==='escape')&&!demo&&(((state==='boss'&&bs&&(bs.phase==='fight'||bs.phase==='intro')))||state==='play'||state==='intro'||state==='clear'||state==='dead')){prevState=state;setState('paused');}
     else if((k==='p'||k==='escape')&&state==='paused')setState(prevState);
     if(k==='enter'&&state==='loadout')confirmStart();
-    if(k==='escape'&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='dead'||state==='win')){camp=null;setState('loadout');}
+    if(state==='paused'&&prevState==='boss'&&k==='q')bossBack();
+    if(k==='escape'&&!demo&&state!=='boss'&&!(state==='paused'&&prevState==='boss')&&(state==='play'||state==='intro'||state==='clear'||state==='paused'||state==='dead'||state==='win')){camp=null;setState('loadout');}
     if((k==='enter'||k===' ')&&demo){exitDemo();return;}
     if(k==='escape'&&state==='loadout'){camp=null;setState('menu');}
     else if(k==='escape'&&state==='menu')startDemo();
     if(state==='menu'){if(k==='v')pickMode(0);if(k==='s')pickMode(1);if(k==='t')tutEnter();if(k==='b')bossOpen();}
     if(state==='bosssel'){if(k==='escape')setState('menu');else if(k==='enter')bossStart(bsSel);}
-    if(state==='boss'){if(k==='escape')bossBack();else if((k==='enter'||k==='r')&&bs&&(bs.phase==='lost'||bs.phase==='won'))bossEndClick();}
+    if(state==='boss'){if(k==='escape'&&bs&&(bs.phase==='lost'||bs.phase==='won'))bossBack();else if((k==='enter'||k==='r')&&bs&&(bs.phase==='lost'||bs.phase==='won'))bossEndClick();}
     if(state==='tutorial')tutKey(k);
   }
   keys[k]=true;
   if(!e.repeat&&k===' ')triggerDash();
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mb[0]=mb[1]=mb[2]=false;if(state==='play'){prevState='play';setState('paused');}});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mb[0]=mb[1]=mb[2]=false;if(state==='play'){prevState='play';setState('paused');}else if((state==='boss'&&bs&&(bs.phase==='fight'||bs.phase==='intro'))&&bs.phase==='fight'){prevState='boss';setState('paused');}});
 
 /* side mouse buttons: never let the browser navigate */
 for(const ev of ['pointerdown','pointerup','mousedown','mouseup','auxclick']){
@@ -1804,14 +1805,15 @@ function layoutTouch(){
   TB.dash.x=vx0+85;TB.tac.x=vx1-70;TB.hvy.x=vx1-165;TB.pause.x=vx1-40;
 }
 const QUITB={x:W/2-130,y:410,w:260,h:54},BACKB={x:14,y:12,w:96,h:34};
-const tcInPlay=()=>touchOn&&!demo&&(state==='play'||state==='intro'||state==='clear'||state==='dead');
+const tcInPlay=()=>touchOn&&!demo&&((state==='boss'&&bs&&(bs.phase==='fight'||bs.phase==='intro'))||state==='play'||state==='intro'||state==='clear'||state==='dead');
 function tpos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
 const thit=(x,y,b,pad)=>Math.hypot(x-b.x,y-b.y)<=b.r+(pad||0);
 function touchDown(e){
   const [x,y]=tpos(e);
   layoutTouch();mx=x;my=y;
   if(fsDown(e,x,y))return true;
-  if(state==='paused'){if(inRect(x,y,QUITB)){camp=null;setState('loadout');}else setState(prevState);return true;}
+  if(state==='paused'){if(inRect(x,y,QUITB)){if(prevState==='boss')bossBack();else{camp=null;setState('loadout');}}else setState(prevState);return true;}
+  if(state==='boss'&&bs&&(bs.phase==='lost'||bs.phase==='won')){bossEndClick();return true;}
   if(!tcInPlay())return false;
   let role;
   if(thit(x,y,TB.pause,10)){prevState=state;setState('paused');return true;}
@@ -1845,13 +1847,13 @@ function touchAim(){if(taim!==null&&player){mx=player.x+Math.cos(taim)*220;my=pl
 function drawTouch(){
   if(!touchOn||demo)return;
   drawFS();
-  if(state==='menu'||state==='loadout'){
+  if(state==='menu'||state==='loadout'||state==='bosssel'){
     ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';rr(ctx,BACKB.x,BACKB.y,BACKB.w,BACKB.h,10);ctx.fill();ctx.restore();
     outlined('< Back',BACKB.x+BACKB.w/2,BACKB.y+BACKB.h/2,16,'#fff4d6');return;
   }
   if(state==='paused'){
     ctx.save();ctx.fillStyle='rgba(120,40,20,.85)';rr(ctx,QUITB.x,QUITB.y,QUITB.w,QUITB.h,14);ctx.fill();ctx.restore();
-    outlined('Quit to weapon select',QUITB.x+QUITB.w/2,QUITB.y+QUITB.h/2,18,'#fff4d6');return;
+    outlined(prevState==='boss'?'Quit to boss select':'Quit to weapon select',QUITB.x+QUITB.w/2,QUITB.y+QUITB.h/2,18,'#fff4d6');return;
   }
   if(!tcInPlay()){if(Object.keys(tpts).length||tfire[1]||tfire[2])touchReset();return;}
   /* nothing here: play controls are drawn on the full-screen layer by drawTouchLayer() */
