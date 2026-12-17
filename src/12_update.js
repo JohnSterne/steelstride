@@ -36,7 +36,8 @@ function tick(){
   if(demo&&state==='win'){if(++stateT>150)startDemo();return;}
   if(tu.w>=0&&state!=='loadout'&&state!=='tutorial')tu.w=-1;
   if(state==='loadout'){tutSync();tutTick();}else if(state==='tutorial')tutTick();
-  if(state==='title'||state==='menu'||state==='loadout'||state==='paused'||state==='win')return;
+  if(state==='boss'){bossTick();return;}
+  if(state==='title'||state==='menu'||state==='loadout'||state==='paused'||state==='win'||state==='bosssel')return;
   stateT++;
   if(state==='intro'){if(player.alive&&!manual)player.tor=turn(player.tor,Math.atan2(my-player.y,mx-player.x),.1);fxUpdate();if(stateT>=(demo?30:100))setState('play');return;}
   if(state==='play'||state==='dead'||state==='clear')updateWorld();

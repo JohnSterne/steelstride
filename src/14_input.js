@@ -24,7 +24,9 @@ cv.addEventListener('pointerdown',e=>{
   if(demo){exitDemo();return;}
   if(touchOn&&(state==='menu'||state==='loadout')&&inRect(mx,my,BACKB)){if(state==='loadout'){camp=null;setState('menu');}else startDemo();return;}
   if(state==='tutorial'){tutClick();return;}
-  if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);if(inRect(mx,my,TUTB))tutEnter();return;}
+  if(state==='menu'){for(let i=0;i<2;i++)if(inRect(mx,my,MENUB[i]))pickMode(i);if(inRect(mx,my,TUTB))tutEnter();if(inRect(mx,my,BOSSB))bossOpen();return;}
+  if(state==='bosssel'){bossSelClick();return;}
+  if(state==='boss'&&bs&&(bs.phase==='lost'||bs.phase==='won')){bossEndClick();return;}
   if(state==='loadout'){
     const prep=!!(camp&&camp.prep);
     for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i))){if(mode==='sp'&&!campCellOpen(i))return;sel[i/3|0]=i;tone(520,.05,'triangle',.04);return;}
@@ -60,7 +62,9 @@ window.addEventListener('keydown',e=>{
     if((k==='enter'||k===' ')&&demo){exitDemo();return;}
     if(k==='escape'&&state==='loadout'){camp=null;setState('menu');}
     else if(k==='escape'&&state==='menu')startDemo();
-    if(state==='menu'){if(k==='v')pickMode(0);if(k==='s')pickMode(1);if(k==='t')tutEnter();}
+    if(state==='menu'){if(k==='v')pickMode(0);if(k==='s')pickMode(1);if(k==='t')tutEnter();if(k==='b')bossOpen();}
+    if(state==='bosssel'){if(k==='escape')setState('menu');else if(k==='enter')bossStart(bsSel);}
+    if(state==='boss'){if(k==='escape')bossBack();else if((k==='enter'||k==='r')&&bs&&(bs.phase==='lost'||bs.phase==='won'))bossEndClick();}
     if(state==='tutorial')tutKey(k);
   }
   keys[k]=true;

@@ -4,9 +4,9 @@ function spawn(o){o.dead=false;o.age=0;projs.push(o);return o;}
 function spark(x,y,n,cols,sp){for(let i=0;i<n;i++){const a=rand()*TAU,v=(.4+rand())*sp;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:14+rand()*18,c:cols[rand()*cols.length|0]});}}
 function fxBoom(x,y,r){expl.push({x,y,t:0,max:30,r});boom(.22,.5);spark(x,y,18,['#ffe08a','#ff8a2a','#444','#222'],3);scorch(x,y,r*.7,.35);}
 function hurt(m,d){
-  if(!m.alive||d<=0)return;m.hp-=d;m.hurt=5;
+  if(!m.alive||d<=0)return;if(m.guard){d=m.guard(m,d);if(d<=0)return;}m.hp-=d;m.hurt=5;
   if(m.hp<=0){
-    m.alive=false;fxBoom(m.x,m.y,52);spark(m.x,m.y,30,['#ffb347','#888','#222','#c2492f'],4);scorch(m.x,m.y,40,.6);
+    m.alive=false;if(m.onDeath)m.onDeath(m);fxBoom(m.x,m.y,52);spark(m.x,m.y,30,['#ffb347','#888','#222','#c2492f'],4);scorch(m.x,m.y,40,.6);
     if(camp){if(m.team===1&&player.alive&&CAMP_T.heal>0)player.hp=Math.min(player.maxhp,player.hp+CAMP_T.heal);if(state==='play'||state==='clear')campCheck();}
     else if(state==='play'){const al=mechs.filter(q=>q.alive);if(al.length<=1){roundWinner=al.length?al[0].team:-1;if(roundWinner>=0)score[roundWinner]++;setState('clear');}}
   }
@@ -22,7 +22,7 @@ function damageBlock(c,r,d){
 function hitTerrain(x,y,rad,dmg){
   const c0=Math.floor((x-rad)/T),c1=Math.floor((x+rad)/T),r0=Math.floor((y-rad)/T),r1=Math.floor((y+rad)/T);
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
-    if(r<0||c<0||r>=ROWS||c>=COLS||grid[r][c]!==1)continue;
+    if(r<0||c<0||r>=worldR||c>=worldC||grid[r][c]!==1)continue;
     const nx=clamp(x,c*T,c*T+T),ny=clamp(y,r*T,r*T+T),d=Math.hypot(x-nx,y-ny);
     if(d<=rad)damageBlock(c,r,dmg*(1-.5*d/rad));
   }
@@ -48,7 +48,7 @@ function fireWeapon(m,w,chg,ang){
     if(frame%6===0)tone(90+rand()*40,.08,'sawtooth',.03);break;}
   case 'mine':{
     const [x,y]=muz(m,'armR'),a=ang!==undefined?ang:m.tor,d=clamp(chg>0?chg:220,70,420);
-    let tx=clamp(m.x+Math.cos(a)*d,T+8,W-T-8),ty=clamp(m.y+Math.sin(a)*d,T+8,H-T-8);
+    let tx=clamp(m.x+Math.cos(a)*d,T+8,worldW-T-8),ty=clamp(m.y+Math.sin(a)*d,T+8,worldH-T-8);
     for(let k=0;k<40&&tileAt(tx,ty)!==0;k++){tx-=Math.cos(a)*10;ty-=Math.sin(a)*10;}
     if(tileAt(tx,ty)!==0){tx=m.x;ty=m.y;}
     const dist=Math.hypot(tx-x,ty-y);
@@ -60,12 +60,12 @@ function fireWeapon(m,w,chg,ang){
     tone(500,.25,'sawtooth',.04,220);break;}
   case 'lob':{
     const [x,y]=muz(m,'armR'),d=lerp(130,560,clamp((chg-8)/(SAFE-8),0,1));
-    const tx=clamp(m.x+Math.cos(m.tor)*d,T+8,W-T-8),ty=clamp(m.y+Math.sin(m.tor)*d,T+8,H-T-8),dist=Math.hypot(tx-x,ty-y);
+    const tx=clamp(m.x+Math.cos(m.tor)*d,T+8,worldW-T-8),ty=clamp(m.y+Math.sin(m.tor)*d,T+8,worldH-T-8),dist=Math.hypot(tx-x,ty-y);
     spawn({type:'lob',sx:x,sy:y,tx,ty,x,y,z:0,ft:Math.max(24,Math.round(dist/8.1)),dmg:w.dmg*mul,blast:w.blast,team,hp:5,maxhp:5,hit:0});m.fl.armR=7;
     tone(110,.3,'square',.07,50);boom(.12,.25);break;}
   case 'arcbolt':{
     const [x,y]=muz(m,'armR'),cf=clamp((chg-8)/(SAFE-8),0,1);
-    spawn({type:'bolt',x,y,vx:Math.cos(m.tor)*w.spd,vy:Math.sin(m.tor)*w.spd,dmg:w.dmg*mul*(1+cf),col:'#7fe9ff',team,len:16,big:1,life:200,range:1e9,trav:0,blast:0});m.fl.armR=7;
+    spawn({type:'bolt',x,y,vx:Math.cos(m.tor)*w.spd,vy:Math.sin(m.tor)*w.spd,dmg:w.dmg*mul*(1+cf*.5625),col:'#7fe9ff',team,len:16,big:1,life:200,range:1e9,trav:0,blast:0});m.fl.armR=7;
     tone(700,.25,'sawtooth',.05,180);break;}
   }
 }
@@ -87,7 +87,7 @@ function stepProj(b){
     const sp=b.spd;b.x+=Math.cos(b.a)*sp;b.y+=Math.sin(b.a)*sp;
     b.z=14+10*Math.sin(b.age/8);b.life--;if(b.hit>0)b.hit--;
     if(b.age%2===0)parts.push({x:b.x,y:b.y-b.z,vx:0,vy:0,l:12,c:'rgba(220,220,220,.8)'});
-    if(b.x<T||b.y<T||b.x>W-T||b.y>H-T){b.x=clamp(b.x,T,W-T);b.y=clamp(b.y,T,H-T);}
+    if(b.x<T||b.y<T||b.x>worldW-T||b.y>worldH-T){b.x=clamp(b.x,T,worldW-T);b.y=clamp(b.y,T,worldH-T);}
     if(tg&&Math.hypot(tg.x-b.x,tg.y-b.y)<tg.r+6){b.dead=true;blast(b.x,b.y,b.blast,b.dmg,b.team);}
     else if(b.life<=0){b.dead=true;blast(b.x,b.y,b.blast,b.dmg,b.team);}
     return;

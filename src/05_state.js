@@ -9,12 +9,14 @@ const keys={};
 let sel=[0,3,6],slotW=[0,3,6],ammo=[0,0,0],cdT=[0,0,0],charge=[0,0,0];
 let hoverW=-1,dashCd=0,ghosts=[],rings=[],zaps=[];const lastTap={};const DASHK=new Set(['w','a','s','d']);const DASH_DIST=160,DASH_DUR=14,DASH_CD=150;
 
-const tileAt=(x,y)=>{const c=Math.floor(x/T),r=Math.floor(y/T);return (c<0||r<0||c>=COLS||r>=ROWS)?3:grid[r][c];};
+/* world size in pixels / tiles: the arena size for Versus and Single Player; Boss Battle swaps in a bigger world while it runs */
+let worldW=W,worldH=H,worldC=COLS,worldR=ROWS;
+const tileAt=(x,y)=>{const c=Math.floor(x/T),r=Math.floor(y/T);return (c<0||r<0||c>=worldC||r>=worldR)?3:grid[r][c];};
 const bulletSolid=(x,y)=>{const t=tileAt(x,y);return t===1||t===3;};
 function circleHitsSolid(x,y,r){
   const c0=Math.floor((x-r)/T),c1=Math.floor((x+r)/T),r0=Math.floor((y-r)/T),r1=Math.floor((y+r)/T);
   for(let a=r0;a<=r1;a++)for(let c=c0;c<=c1;c++){
-    if(a<0||c<0||a>=ROWS||c>=COLS)return true;
+    if(a<0||c<0||a>=worldR||c>=worldC)return true;
     if(!grid[a][c])continue;
     const nx=clamp(x,c*T,c*T+T),ny=clamp(y,a*T,a*T+T);
     if((x-nx)*(x-nx)+(y-ny)*(y-ny)<r*r)return true;
@@ -24,11 +26,11 @@ function circleHitsSolid(x,y,r){
 function resolve(t){
   const r=t.r,c0=Math.floor((t.x-r)/T),c1=Math.floor((t.x+r)/T),r0=Math.floor((t.y-r)/T),r1=Math.floor((t.y+r)/T);
   for(let a=r0;a<=r1;a++)for(let c=c0;c<=c1;c++){
-    if(a<0||c<0||a>=ROWS||c>=COLS||!grid[a][c])continue;
+    if(a<0||c<0||a>=worldR||c>=worldC||!grid[a][c])continue;
     const nx=clamp(t.x,c*T,c*T+T),ny=clamp(t.y,a*T,a*T+T),dx=t.x-nx,dy=t.y-ny,d2=dx*dx+dy*dy;
     if(d2<r*r&&d2>1e-6){const d=Math.sqrt(d2),p=(r-d)/d;t.x+=dx*p;t.y+=dy*p;}
   }
-  t.x=clamp(t.x,T+r,W-T-r);t.y=clamp(t.y,T+r,H-T-r);
+  t.x=clamp(t.x,T+r,worldW-T-r);t.y=clamp(t.y,T+r,worldH-T-r);
 }
 function moveMech(m,dx,dy){m.x+=dx;resolve(m);m.y+=dy;resolve(m);}
 function wallRuns(x1,y1,x2,y2){
