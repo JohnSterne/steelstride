@@ -56,9 +56,9 @@ const MOUNTN={armL:'Left arm',armR:'Right arm',shoulders:'Shoulders',rear:'Rear 
 const MINE_BLINK=120,MINE_SINK=60,MINE_ARM=MINE_BLINK+MINE_SINK;   /* a landed mine blinks 2 s, sinks underground for 1 s, and is armed 3 s after landing */
 const RESERVE_SLOW=3; /* main guns at 0 ammo keep firing, but this many times slower */
 const WEAPONS=[
- {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, reserve:true,desc:'Balanced fire rate and damage. Reliable all-rounder. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
+ {name:'Autocannon',   tier:0,mount:'armL',ammo:60,cd:15,use:1,kind:'bolt',sa:3,dmg:6, spd:8.5,col:'#ffd45a',len:8, burst:3,gap:12,reserve:true,desc:'Balanced fire rate and damage. Fires in 3-round bursts. Reliable all-rounder. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
  {name:'Beam Cannon',  tier:0,mount:'armL',ammo:40,cd:42,use:1,kind:'bolt',sa:3,dmg:14,spd:13,col:'#ff5a5a',len:24,reserve:true,desc:'Slow fire rate, heavy damage. Fast red bolt from the left arm. Never runs dry: at 0 ammo it fires at 1/3 of its normal rate.'},
- {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#fff0b8',len:6,spread:.05,reserve:true,desc:'Very rapid fire with low damage per hit. Lots of ammo. Main guns never run dry: at 0 ammo it keeps firing at 1/3 of its normal rate.'},
+ {name:'Chain Gun',    tier:0,mount:'armL',ammo:150,cd:4, use:1,kind:'bolt',sa:2,dmg:2, spd:10,col:'#fff0b8',len:6,spread:.05,burst:5,gap:3,reserve:true,desc:'Very rapid fire in 5-round bursts, low damage per hit. Lots of ammo. Main guns never run dry: at 0 ammo it keeps firing at 1/3 of its normal rate.'},
  {name:'Swarm Rockets',tier:1,mount:'shoulders',ammo:20,cd:48,use:1,kind:'rocket',dmg:9,blast:30,spd:5.6,desc:'A rocket from each shoulder. Straight flight, no homing. Blasts crack and break blocks.'},
  {name:'Flame Jet',    tier:1,mount:'shoulders',ammo:30,cd:3,use:.125,kind:'flame',dmg:2.4,desc:'Short-range flame stream. Burns ammo slowly, shreds mechs up close and melts through blocks in a second or two.'},
  {name:'Drop Mine',    tier:1,mount:'rear',ammo:15,cd:70,use:1,kind:'mine',dmg:40,blast:70,desc:'Lobbed in an arc to your cursor (up to about 10 tiles), clearing walls, and left where it lands. It blinks for 2 seconds, sinks underground for 1 more, and is armed 3 seconds after landing. Once armed it only blows up when an enemy steps on it. The blast flattens nearby blocks and can set off other mines.'},
@@ -89,7 +89,7 @@ let bhp=[],blocksDirty=false,curTheme=0;const BLOCK_HP=12;
 let bl=[],bregs=[],grid=[],pStart={x:2*T,y:12*T},eSpots=[],mechs=[],projs=[],mines=[],expl=[],parts=[],player=null;
 let mx=W*.75,my=H*.5,manual=false;const mb=[false,false,false];
 const keys={};
-let sel=[0,3,6],slotW=[0,3,6],ammo=[0,0,0],cdT=[0,0,0],charge=[0,0,0];
+let sel=[0,3,6],slotW=[0,3,6],ammo=[0,0,0],cdT=[0,0,0],charge=[0,0,0],bleft=[0,0,0],bnext=[0,0,0],bslow=[1,1,1];
 let hoverW=-1,dashCd=0,ghosts=[],rings=[],zaps=[];const lastTap={};const DASHK=new Set(['w','a','s','d']);const DASH_DIST=160,DASH_DUR=14,DASH_CD=150;
 
 const tileAt=(x,y)=>{const c=Math.floor(x/T),r=Math.floor(y/T);return (c<0||r<0||c>=COLS||r>=ROWS)?3:grid[r][c];};
@@ -244,7 +244,7 @@ function startRound(){
   let lay;do{lay=rand()*LAY.length|0;}while(lay===lastLay);lastLay=lay;loadLevel(lay,terrain===3?(rand()*3|0):terrain);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;
   hasHuman=false;for(let i=0;i<nP;i++)if(!seatCPU[i])hasHuman=true;
-  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
+  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;bleft[i]=0;}
   manual=false;player=null;
   const spots=[{x:pStart.x,y:pStart.y},...eSpots.map(q=>({x:q.x,y:q.y}))];
   for(let i=0;i<nP;i++){
@@ -551,6 +551,8 @@ function aiMech(e){
   const thr=findThreat(e),bw=WEAPONS[e.slots[0]];
   if(thr){if(e.pd<0)e.pd=6;if(e.pd>0)e.pd--;}else e.pd=-1;
   const can=i=>!lim||e.am[i]>0||WEAPONS[e.slots[i]].reserve,slowOf=i=>lim&&e.am[i]<=0?RESERVE_SLOW:1,spend=i=>{if(lim)e.am[i]=Math.max(0,e.am[i]-WEAPONS[e.slots[i]].use);};
+  if(e.bq)for(let i=0;i<3;i++){const q=e.bq[i];if(q&&--q.t<=0){const w=WEAPONS[e.slots[i]];if(can(i)){fireWeapon(e,w,0);spend(i);}else{e.bq[i]=0;continue;}if(--q.n>0)q.t=w.gap*slowOf(i);else e.bq[i]=0;}}
+  const burstQ=(i,w,sl)=>{if(w.burst>1)(e.bq=e.bq||[0,0,0])[i]={n:w.burst-1,t:w.gap*sl};};
   const engage=!!thr&&e.pd===0&&bw.kind==='bolt'&&can(0);
   let pdA=0;
   if(engage){pdA=leadAngle(e,thr,bw.spd);e.tor=turn(e.tor,pdA,.1);}
@@ -617,7 +619,7 @@ function aiMech(e){
   const trySlot=(i,early)=>{
     if(engage&&i===0){
       if(early)return;
-      if(Math.abs(angDiff(e.tor,pdA))<.05){const sl=slowOf(0);fireWeapon(e,bw,0);spend(0);e.cdE[0]=(bw.cd>20?Math.round(bw.cd*.45):bw.cd+2)*sl;}else e.cdE[0]=0;
+      if(Math.abs(angDiff(e.tor,pdA))<.05){const sl=slowOf(0);fireWeapon(e,bw,0);spend(0);burstQ(0,bw,sl);e.cdE[0]=(bw.cd>20?Math.round(bw.cd*.45):bw.cd+2)*sl*(bw.burst||1);}else e.cdE[0]=0;
       return;
     }
     if(!can(i)){if(!early)e.cdE[i]=20;return;}
@@ -631,7 +633,7 @@ function aiMech(e){
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
       case 'arcbolt':fire=pcond&&e.pc>=SAFE;chg=SAFE;break;
     }
-    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
+    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);burstQ(i,w,sl);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl*(w.burst||1))+owed;volley=true;}
     else if(!early)e.cdE[i]=0;
   };
   for(let i=0;i<3;i++){if(--e.cdE[i]>0)continue;trySlot(i,false);}
@@ -690,6 +692,12 @@ function playerUpdate(){
       if(!p.armR){charge[i]=0;continue;}
       if(held&&ammo[i]>0){charge[i]++;if(charge[i]===SAFE)tone(900,.1,'square',.05);if(charge[i]>OVER){blowArm(p);charge[i]=0;}}
       else if(charge[i]>0){if(charge[i]>=8&&cdT[i]<=0&&ammo[i]>0){fireWeapon(p,w,charge[i]);ammo[i]-=w.use;cdT[i]=w.cd;}charge[i]=0;}
+    }else if(w.burst){
+      if(bleft[i]>0){
+        if(--bnext[i]<=0){fireWeapon(p,w,0);ammo[i]=Math.max(0,ammo[i]-w.use);if(--bleft[i]>0)bnext[i]=w.gap*bslow[i];else cdT[i]=(w.cd*w.burst-w.gap*(w.burst-1))*bslow[i];}
+      }else if(held&&cdT[i]<=0&&(ammo[i]>0||w.reserve)){
+        bslow[i]=ammo[i]<=0?RESERVE_SLOW:1;fireWeapon(p,w,0);ammo[i]=Math.max(0,ammo[i]-w.use);bleft[i]=w.burst-1;bnext[i]=w.gap*bslow[i];
+      }
     }else if(held&&cdT[i]<=0&&(ammo[i]>0||w.reserve)){
       const slow=ammo[i]<=0?RESERVE_SLOW:1;fireWeapon(p,w,w.kind==='mine'?(manual?240:Math.hypot(mx-p.x,my-p.y)):0);ammo[i]=Math.max(0,ammo[i]-w.use);cdT[i]=w.cd*slow;
     }
@@ -1134,7 +1142,7 @@ function startMission(){
   loadLevel(n-1,((n-1)/2|0)%3);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;stall=0;stallSig=0;
   hasHuman=!campBot;manual=false;roundWinner=-1;
-  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
+  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;bleft[i]=0;}
   const so=campSlotsOn(n);for(let i=so;i<3;i++)ammo[i]=0;
   const p=makeMech(pStart.x,pStart.y,0,campBot);
   p.slots=slotW.slice();p.am=p.slots.map((k,j)=>j<so?WEAPONS[k].ammo:0);p.brain=BR[campBotBrain]||BR.classic;
@@ -1442,9 +1450,9 @@ function tuDash(m,dx,dy){
 const tcol=(c,r0,r1)=>{const o=[];for(let r=r0;r<=r1;r++)o.push([c,r]);return o;};
 const tchg=n=>n<30?n*28.6/30:(n>=100&&n<130?(n-100)*28.6/30:0);
 const TUTS=[
- [{len:210,cap:[[0,'Steady stream of bolts. 6 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);if(n>=30&&n%15===0)tuFire(tu.a,0);}}],
+ [{len:230,cap:[[0,'Fires in 3-round bursts. 6 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);const m=(n-30)%45;if(n>=30&&(m===0||m===12||m===24))tuFire(tu.a,0);}}],
  [{len:250,cap:[[0,'Slow, heavy red bolts. 14 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,40);if(n>=30&&n%42===0)tuFire(tu.a,1);}}],
- [{len:210,cap:[[0,'Rapid fire. 2 damage a hit, lots of ammo']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);if(n>=30&&n<150&&n%4===0)tuFire(tu.a,2);}}],
+ [{len:230,cap:[[0,'Rapid 5-round bursts. 2 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);const m=(n-30)%20;if(n>=30&&n<190&&m<=12&&m%3===0)tuFire(tu.a,2);}}],
  [{len:240,cap:[[0,'A rocket from each shoulder, straight flight']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,30);if(n>=30&&n%48===30)tuFire(tu.a,3);}},
   {len:330,cap:[[0,'Blasts crack and break blocks'],[150,'...so rockets can open a path']],init(){tutLevel(tcol(12,7,9));tutMechs(330,640);tu.b.y=TUTY+19;},step(n){tu.a.tor=0;tu.b.tor=Math.PI;tu.a.legA=0;tu.b.legA=Math.PI;if(n>=20&&n%40===20)tuFire(tu.a,3);}}],
  [{len:170,cap:[[0,'Short range flames shred mechs up close']],init(){tutLevel([]);tutMechs(400,530);},step(n){tuFace();if(n>=20&&n<110&&n%3===0)tuFire(tu.a,4);}},
