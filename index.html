@@ -1017,9 +1017,9 @@ function drawLoadout(){
   ctx.fillStyle='rgba(255,255,255,.06)';rr(ctx,px-14,py-10,300,270,12);ctx.fill();
   if(tu.w>=0)tutDraw(px+11,py,250);
   if(sp){
-  {const lv=prep?camp.lv:Math.min(campStart,campBest);
+  {const lv=prep?camp.lv:campStart;
    outlined(prep?'Next: level '+lv+' of '+CAMP_N:'Start at level',px,437,16,'#fff4d6','left');
-   if(!prep){for(let i=0;i<2;i++){const r=OPPB[i],hh=inRect(mx,my,r),off=i?campStart>=campBest:campStart<=1;ctx.globalAlpha=off?.3:1;ctx.fillStyle=hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 20px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d6';ctx.fillText(i?'+':'-',r.x+r.w/2,r.y+r.h/2+1);ctx.globalAlpha=1;}
+   if(!prep){for(let i=0;i<2;i++){const r=OPPB[i],hh=inRect(mx,my,r),off=i?campStart>=CAMP_N:campStart<=1;ctx.globalAlpha=off?.3:1;ctx.fillStyle=hh?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';rr(ctx,r.x,r.y,r.w,r.h,8);ctx.fill();ctx.font='800 20px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d6';ctx.fillText(i?'+':'-',r.x+r.w/2,r.y+r.h/2+1);ctx.globalAlpha=1;}
     ctx.font='800 22px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd45a';ctx.fillText(String(lv),OPPB[0].x+OPPB[0].w+27,OPPB[0].y+OPPB[0].h/2+1);}
    outlined((campSquad(lv)?'Squad level: ':'Level '+lv+': ')+CAMP_FOES[lv-1]+(CAMP_FOES[lv-1]>1?' enemies':' enemy'),px,479,16,'#fff4d6','left');
    outlined('Enemy weapon strength '+Math.round(campDmg(lv)*100)+'%',px,503,13,'#d8c7a0','left');
@@ -1042,7 +1042,7 @@ function drawLoadout(){
   outlined(seatCPU.slice(0,nP).every(v=>v)?'All CPU - you will just watch the match':'One human seat at a time (Human / CPU)',px,553,12,'#d8c7a0','left');
   if(nP>4)outlined('Seats 5+ are always CPU',px,567,11,'#d8c7a0','left');
   }
-  if(sp)drawThreat(prep?camp.lv:Math.min(campStart,campBest));
+  if(sp)drawThreat(prep?camp.lv:campStart);
   else{const sum='Left click: '+WEAPONS[sel[0]].name+'    Right click: '+WEAPONS[sel[1]].name+'    Shift: '+WEAPONS[sel[2]].name;
   outlined(sum,320,545,15,'#f3e6c4');}
   const hb=inRect(mx,my,BTN);
@@ -1611,7 +1611,7 @@ const campD=n=>(n-1)/(CAMP_N-1);
    Difficulty comes from how many there are and from their weapon strength. */
 const CAMP_T={heal:30};   /* armour repaired per kill */
 /* weapons available follow the level you are about to play, not your furthest level */
-const campLevelNow=()=>camp&&camp.prep?camp.lv:Math.min(campStart,campBest);
+const campLevelNow=()=>camp&&camp.prep?camp.lv:campStart;
 const wUnlocked=(i,lv)=>UNL[i]<=(lv===undefined?campLevelNow():lv);
 const campNewWeapons=n=>n>1?UNL.map((u,i)=>u===n?i:-1).filter(i=>i>=0):[];
 /* weapon slots in play: level 1 main gun only, level 2 adds the tactical, level 3 on all three (enemies too) */
@@ -1647,7 +1647,7 @@ function startCampaign(lv){
 }
 function startMission(){
   const n=camp.lv,pick=a=>a[rand()*a.length|0];
-  buildLevel(CAMP_LV[n-1].map,((n-1)/2|0)%3);
+  buildLevel(CAMP_LV[n-1].map,n<=7?0:n<=14?2:1);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;stall=0;stallSig=0;
   hasHuman=!campBot;manual=false;roundWinner=-1;
   slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
@@ -1701,7 +1701,7 @@ function campEnd(){
   }
 }
 function confirmStart(){
-  if(mode==='sp'){if(camp&&camp.prep){camp.prep=false;startMission();}else startCampaign(Math.min(campStart,campBest));}
+  if(mode==='sp'){if(camp&&camp.prep){camp.prep=false;startMission();}else startCampaign(campStart);}
   else confirmLoadout();
 }
 /* ---------- input ---------- */
@@ -1737,7 +1737,7 @@ cv.addEventListener('pointerdown',e=>{
     const prep=!!(camp&&camp.prep);
     for(let i=0;i<9;i++)if(inRect(mx,my,cellRect(i))){if(mode==='sp'&&!campCellOpen(i))return;sel[i/3|0]=i;tone(520,.05,'triangle',.04);return;}
     if(mode==='sp'){
-      if(!prep)for(let i=0;i<2;i++)if(inRect(mx,my,OPPB[i])){campStart=Math.max(1,Math.min(campBest,campStart+(i?1:-1)));campFixSel();tone(520,.05,'triangle',.04);return;}
+      if(!prep)for(let i=0;i<2;i++)if(inRect(mx,my,OPPB[i])){campStart=Math.max(1,Math.min(CAMP_N,campStart+(i?1:-1)));campFixSel();tone(520,.05,'triangle',.04);return;}
       if(inRect(mx,my,BTN))confirmStart();return;
     }
     for(let i=0;i<2;i++)if(inRect(mx,my,OPPB[i])){nP=Math.max(2,Math.min(MAXP,nP+(i?1:-1)));tone(520,.05,'triangle',.04);return;}
