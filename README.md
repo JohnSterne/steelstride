@@ -21,7 +21,7 @@ Edit `src/*.js`, run `node build.js`, commit both `src/` and `index.html`. See `
 
 ## Weapon tutorial
 
-The mode screen has a Weapon tutorial button (or press T). It plays a short looping clip for each of the 9 weapons, and two clips for Swarm Rockets, Flame Jet, Seeker Missiles, Rail Lance and Plasma Cannon. The clips are scripted scenes that run in the real game engine (`src/14_tutorial.js`), so they always match the current weapon stats. A small preview of the hovered weapon also plays on the weapon select screen.
+The mode screen has a Weapon tutorial button (or press T). It plays a short looping clip for each of the 9 weapons plus the dash, with two clips for Swarm Rockets, Flame Jet, Seeker Missiles, Rail Lance and Plasma Cannon. The clips are scripted scenes that run in the real game engine (`src/14_tutorial.js`), so they always match the current weapon stats. A small preview of the hovered weapon also plays on the weapon select screen.
 
 ## Single Player campaign
 
