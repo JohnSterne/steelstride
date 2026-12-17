@@ -43,9 +43,9 @@ function tuDash(m,dx,dy){
 const tcol=(c,r0,r1)=>{const o=[];for(let r=r0;r<=r1;r++)o.push([c,r]);return o;};
 const tchg=n=>n<30?n*28.6/30:(n>=100&&n<130?(n-100)*28.6/30:0);
 const TUTS=[
- [{len:210,cap:[[0,'Steady stream of bolts. 6 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);if(n>=30&&n%15===0)tuFire(tu.a,0);}}],
+ [{len:230,cap:[[0,'Fires in 3-round bursts. 6 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);const m=(n-30)%45;if(n>=30&&(m===0||m===12||m===24))tuFire(tu.a,0);}}],
  [{len:250,cap:[[0,'Slow, heavy red bolts. 14 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,40);if(n>=30&&n%42===0)tuFire(tu.a,1);}}],
- [{len:210,cap:[[0,'Rapid fire. 2 damage a hit, lots of ammo']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);if(n>=30&&n<150&&n%4===0)tuFire(tu.a,2);}}],
+ [{len:230,cap:[[0,'Rapid 5-round bursts. 2 damage a hit']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,45);const m=(n-30)%20;if(n>=30&&n<190&&m<=12&&m%3===0)tuFire(tu.a,2);}}],
  [{len:240,cap:[[0,'A rocket from each shoulder, straight flight']],init(){tutLevel([]);tutMechs(330,630);},step(n){tuStrafe(n,30);if(n>=30&&n%48===30)tuFire(tu.a,3);}},
   {len:330,cap:[[0,'Blasts crack and break blocks'],[150,'...so rockets can open a path']],init(){tutLevel(tcol(12,7,9));tutMechs(330,640);tu.b.y=TUTY+19;},step(n){tu.a.tor=0;tu.b.tor=Math.PI;tu.a.legA=0;tu.b.legA=Math.PI;if(n>=20&&n%40===20)tuFire(tu.a,3);}}],
  [{len:170,cap:[[0,'Short range flames shred mechs up close']],init(){tutLevel([]);tutMechs(400,530);},step(n){tuFace();if(n>=20&&n<110&&n%3===0)tuFire(tu.a,4);}},

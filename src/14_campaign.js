@@ -28,11 +28,11 @@ let campPlan=null;
 const campRoster=n=>Array.from({length:CAMP_FOES[n-1]},()=>({slots:[rand()*3|0,3+(rand()*3|0),6+(rand()*3|0)],brain:n<=3?'classic':PERSONAS[rand()*PERSONAS.length|0]}));   /* levels 1-3: classic AI only */
 const campPlanFor=n=>{if(!campPlan||campPlan.lv!==n)campPlan={lv:n,roster:campRoster(n)};return campPlan;};
 const THREATS={
-  classic:{name:'Classic',col:'#c9c9c9',txt:'Slow, no dashes or mines'},
-  Sniper:{name:'Sniper',col:'#7fc4ff',txt:'Long range, dodges, mines'},
-  Sapper:{name:'Sapper',col:'#ffb04a',txt:'Sniper + breaks walls'},
-  Ghost:{name:'Ghost',col:'#c9a0ff',txt:'Evades seekers, breaks walls'},
-  Charger:{name:'Charger',col:'#ff7a6a',txt:'Rushes in with flames'}};
+  classic:{name:'Classic',col:'#d0d0d0',txt:'Slow, no dashes or mines'},
+  Sniper:{name:'Sniper',col:'#4fb3ff',txt:'Long range, dodges, mines'},
+  Sapper:{name:'Sapper',col:'#ffa530',txt:'Sniper + breaks walls'},
+  Ghost:{name:'Ghost',col:'#b98aff',txt:'Evades seekers, breaks walls'},
+  Charger:{name:'Charger',col:'#ff5a4a',txt:'Rushes in with flames'}};
 function startCampaign(lv){
   campFixSel(lv);
   camp={lv,start:lv,lives:3,deaths:0,prep:false,bonus:false,done:false,t0:frame};
@@ -43,7 +43,7 @@ function startMission(){
   loadLevel(n-1,((n-1)/2|0)%3);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;stall=0;stallSig=0;
   hasHuman=!campBot;manual=false;roundWinner=-1;
-  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
+  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;bleft[i]=0;}
   const so=campSlotsOn(n);for(let i=so;i<3;i++)ammo[i]=0;
   const p=makeMech(pStart.x,pStart.y,0,campBot);
   p.slots=slotW.slice();p.am=p.slots.map((k,j)=>j<so?WEAPONS[k].ammo:0);p.brain=BR[campBotBrain]||BR.classic;
