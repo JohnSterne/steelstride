@@ -7,7 +7,7 @@ function startRound(){
   let lay;do{lay=rand()*LAY.length|0;}while(lay===lastLay);lastLay=lay;loadLevel(lay,terrain===3?(rand()*3|0):terrain);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;
   hasHuman=false;for(let i=0;i<nP;i++)if(!seatCPU[i])hasHuman=true;
-  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;bleft[i]=0;}
+  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
   manual=false;player=null;
   const spots=[{x:pStart.x,y:pStart.y},...eSpots.map(q=>({x:q.x,y:q.y}))];
   for(let i=0;i<nP;i++){

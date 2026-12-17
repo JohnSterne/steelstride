@@ -123,8 +123,6 @@ function aiMech(e){
   const thr=findThreat(e),bw=WEAPONS[e.slots[0]];
   if(thr){if(e.pd<0)e.pd=6;if(e.pd>0)e.pd--;}else e.pd=-1;
   const can=i=>!lim||e.am[i]>0||WEAPONS[e.slots[i]].reserve,slowOf=i=>lim&&e.am[i]<=0?RESERVE_SLOW:1,spend=i=>{if(lim)e.am[i]=Math.max(0,e.am[i]-WEAPONS[e.slots[i]].use);};
-  if(e.bq)for(let i=0;i<3;i++){const q=e.bq[i];if(q&&--q.t<=0){const w=WEAPONS[e.slots[i]];if(can(i)){fireWeapon(e,w,0);spend(i);}else{e.bq[i]=0;continue;}if(--q.n>0)q.t=w.gap*slowOf(i);else e.bq[i]=0;}}
-  const burstQ=(i,w,sl)=>{if(w.burst>1)(e.bq=e.bq||[0,0,0])[i]={n:w.burst-1,t:w.gap*sl};};
   const engage=!!thr&&e.pd===0&&bw.kind==='bolt'&&can(0);
   let pdA=0;
   if(engage){pdA=leadAngle(e,thr,bw.spd);e.tor=turn(e.tor,pdA,.1);}
@@ -191,7 +189,7 @@ function aiMech(e){
   const trySlot=(i,early)=>{
     if(engage&&i===0){
       if(early)return;
-      if(Math.abs(angDiff(e.tor,pdA))<.05){const sl=slowOf(0);fireWeapon(e,bw,0);spend(0);burstQ(0,bw,sl);e.cdE[0]=(bw.cd>20?Math.round(bw.cd*.45):bw.cd+2)*sl*(bw.burst||1);}else e.cdE[0]=0;
+      if(Math.abs(angDiff(e.tor,pdA))<.05){const sl=slowOf(0);fireWeapon(e,bw,0);spend(0);e.cdE[0]=(bw.cd>20?Math.round(bw.cd*.45):bw.cd+2)*sl;}else e.cdE[0]=0;
       return;
     }
     if(!can(i)){if(!early)e.cdE[i]=20;return;}
@@ -205,7 +203,7 @@ function aiMech(e){
       case 'lob':fire=aligned&&d>130;chg=8+clamp((d-130)/430,0,1)*(SAFE-8);break;
       case 'arcbolt':fire=pcond&&e.pc>=SAFE;chg=SAFE;break;
     }
-    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);burstQ(i,w,sl);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl*(w.burst||1))+owed;volley=true;}
+    if(fire){const sl=slowOf(i),owed=early?e.cdE[i]:0;fireWeapon(e,w,chg);if(w.kind==='arcbolt')e.pc=0;spend(i);e.cdE[i]=Math.round((w.cd*B.cdMul+(rand()*10|0))*sl)+owed;volley=true;}
     else if(!early)e.cdE[i]=0;
   };
   for(let i=0;i<3;i++){if(--e.cdE[i]>0)continue;trySlot(i,false);}

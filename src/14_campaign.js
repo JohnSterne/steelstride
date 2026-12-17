@@ -43,7 +43,7 @@ function startMission(){
   loadLevel(n-1,((n-1)/2|0)%3);
   mechs=[];projs=[];mines=[];expl=[];parts=[];ghosts=[];rings=[];zaps=[];dashCd=0;stall=0;stallSig=0;
   hasHuman=!campBot;manual=false;roundWinner=-1;
-  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;bleft[i]=0;}
+  slotW=sel.slice();for(let i=0;i<3;i++){ammo[i]=WEAPONS[slotW[i]].ammo;cdT[i]=0;charge[i]=0;}
   const so=campSlotsOn(n);for(let i=so;i<3;i++)ammo[i]=0;
   const p=makeMech(pStart.x,pStart.y,0,campBot);
   p.slots=slotW.slice();p.am=p.slots.map((k,j)=>j<so?WEAPONS[k].ammo:0);p.brain=BR[campBotBrain]||BR.classic;

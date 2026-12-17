@@ -6,7 +6,7 @@ let bhp=[],blocksDirty=false,curTheme=0;const BLOCK_HP=12;
 let bl=[],bregs=[],grid=[],pStart={x:2*T,y:12*T},eSpots=[],mechs=[],projs=[],mines=[],expl=[],parts=[],player=null;
 let mx=W*.75,my=H*.5,manual=false;const mb=[false,false,false];
 const keys={};
-let sel=[0,3,6],slotW=[0,3,6],ammo=[0,0,0],cdT=[0,0,0],charge=[0,0,0],bleft=[0,0,0],bnext=[0,0,0],bslow=[1,1,1];
+let sel=[0,3,6],slotW=[0,3,6],ammo=[0,0,0],cdT=[0,0,0],charge=[0,0,0];
 let hoverW=-1,dashCd=0,ghosts=[],rings=[],zaps=[];const lastTap={};const DASHK=new Set(['w','a','s','d']);const DASH_DIST=160,DASH_DUR=14,DASH_CD=150;
 
 const tileAt=(x,y)=>{const c=Math.floor(x/T),r=Math.floor(y/T);return (c<0||r<0||c>=COLS||r>=ROWS)?3:grid[r][c];};

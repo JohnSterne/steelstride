@@ -37,7 +37,7 @@ function fireWeapon(m,w,chg,ang){
   switch(w.kind){
   case 'bolt':{
     const k=w.mount,[x,y]=muz(m,k),a=m.tor+(w.spread?(rand()-.5)*2*w.spread:0);
-    spawn({type:'bolt',x,y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dmg:w.dmg*mul,team,col:w.col,len:w.len,life:140,blast:0,small:1,sa:w.sa});
+    spawn({type:'bolt',x,y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dmg:w.dmg*mul,team,col:w.col,len:w.len,life:140,blast:0,small:1,sa:w.sa,wd:w.wd,ol:w.ol});
     m.fl[k]=4;tone(w.dmg>10?160:w.cd<6?260:210,.07,'square',.03,90);break;}
   case 'rocket':{
     for(const k of ['shL','shR']){const [x,y]=muz(m,k);spawn({type:'rocket',x,y,vx:Math.cos(m.tor)*w.spd,vy:Math.sin(m.tor)*w.spd,dmg:w.dmg*mul,blast:w.blast,terr:6,team,life:140});m.fl[k]=5;}

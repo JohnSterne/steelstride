@@ -60,7 +60,7 @@ function drawMech(m,alpha){
 }
 function drawProj(b){
   if(b.type==='bolt'){
-    const a=Math.atan2(b.vy,b.vx);ctx.strokeStyle=b.col;ctx.lineWidth=b.big?5:3;ctx.lineCap='round';
+    const a=Math.atan2(b.vy,b.vx);ctx.lineCap='round';if(b.ol){ctx.strokeStyle=b.ol;ctx.lineWidth=(b.wd||3)+2;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-Math.cos(a)*b.len,b.y-Math.sin(a)*b.len);ctx.stroke();}ctx.strokeStyle=b.col;ctx.lineWidth=b.big?5:(b.wd||3);
     ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-Math.cos(a)*b.len,b.y-Math.sin(a)*b.len);ctx.stroke();
     if(b.big){ctx.fillStyle='rgba(180,245,255,.6)';ctx.beginPath();ctx.arc(b.x,b.y,7,0,TAU);ctx.fill();}
   }else if(b.type==='rocket'){
