@@ -32,3 +32,9 @@ Campaign simulator (a bot plays your mech; `node build.js` first):
     node sim/campaign.js levels 40 1 /tmp/a.json     # 40 attempts at every level, in isolation
     node sim/campaign.js runs 40 1 /tmp/r.json       # 40 full 20-level runs with lives and unlocks
     node sim/campaign_report.js /tmp/a.json          # merge files, print stats
+
+## Boss Battle (beta)
+
+A small BOSS BATTLE square in the top right of the main menu (or press B) opens three separate boss fights in big follow-camera arenas with infinite ammo: Tower Warden (break the towers, then the core), Twin Fists (hit the eye after each slam) and Colossus (an oversized mech with cannons, mortars and missiles). Code is in `src/14_boss.js`; it does not touch Versus or Single Player.
+
+Every boss must define four things (checked at load in `BOSS_REQ`): who it is based on (`inspired`), its `timing`, its attack types (`attacks`) and its `weak` spot. King Hippo: Tower Warden. Piston Honda: Twin Fists. Bald Bull: Colossus. Each also has its own hazard weapon: acid pools, ice (slow and reversed controls) and oil (cardinal sliding).
